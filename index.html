@@ -316,14 +316,12 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:cro
 <script src="assets/maps/runtime.js"></script>
 <script src="assets/maps/textures.js"></script>
 <script src="assets/agents/models.js"></script>
-<script src="assets/agents/body-base.js"></script>
-<script src="assets/maps/urban-props.js"></script>
 <script src="assets/agents/operators-v2.js"></script>
 <script src="assets/v2/materials.js"></script>
 <script src="assets/v2/world-renderer.js"></script>
 <script src="assets/v2/maps-v2.js"></script>
 <script src="assets/v2/weapons-v2.js"></script>
-<script src="assets/models/guns-pack.js"></script>
+<script src="assets/models/guns-v3.js"></script>
 <script src="assets/v2/audio-v2.js"></script>
 <script src="assets/v2/menu-scene.js"></script>
 <script src="assets/ui/hud-radar.js"></script>
@@ -609,27 +607,23 @@ const SKIN_MODELS = {
       GTB([0, .025, -.86], [0, .025, -.83], .0118, .0118, 0xff6a13, 10), GTB([0, .128, -.215], [0, .128, -.195], .0196, .0196, 0xff6a13, 12)] },
 };
 const skinModelCache = {};
-// Skins exclusivas sobre os modelos do pack: as cores da skin trocam os materiais do pack (preto, metais, madeira,
-// verde da AWP...) e ganham os filetes de energia nas laterais das peças mais longas.
-const PACK_SKIN = {
-  sublime: { Black: 0xd9a93a, Black2: 0xd9a93a, DarkMetal: 0xefe7d6, Metal: 0xefe7d6, Grey: 0x2b2f36, LightMetal: 0xf4eee1, Wood: 0xf4eee1, DarkWood: 0xd9a93a, glow: [0x5ff6ff, 0x5ff6ff] },
-  alien: { Black: 0x121314, Black2: 0x121314, DarkMetal: 0x9cff2e, Metal: 0x9cff2e, Grey: 0x121314, LightMetal: 0xf2f2f2, Wood: 0xa6ff3c, DarkWood: 0xf2f2f2, glow: [0x7dff3a, 0xf2f2f2] },
-  blaster: { Main: 0xf4f6f8, MainLight: 0x5ec8ff, MainDark: 0x121416, Black: 0x121416, Black2: 0x121416, DarkMetal: 0xf4f6f8, Metal: 0x5ec8ff, Grey: 0x121416, LightMetal: 0xf4f6f8, glow: [0x5ec8ff, 0xff3030] },
-  buzzer: { Main: 0xffc81a, MainLight: 0xffc81a, MainDark: 0x141414, Black: 0x141414, Black2: 0x141414, DarkMetal: 0x141414, Metal: 0xffc81a, Grey: 0x141414, LightMetal: 0xfff1b0, glow: [0x141414, 0xfff1b0] },
-  vanguarda: { Green: 0xf4f4f2, Black: 0x1c1c1e, Black2: 0x1c1c1e, DarkMetal: 0x2a2a2c, Metal: 0xff6a13, Grey: 0x1c1c1e, LightMetal: 0xf0f0ee, glow: [0xff6a13, 0x1c1c1e] },
+// Skins exclusivas nas armas v3: cada papel de cor (corpo, painel, polímero, madeira, filete) ganha a cor da skin.
+const SKIN_V3 = {
+  sublime: { body: 0xefe7d6, body2: 0xf4eee1, poly: 0xd9a93a, wood: 0xf4eee1, wood2: 0xd9a93a, dark: 0x2b2f36, acc: 0x5ff6ff },
+  alien: { body: 0x121314, body2: 0x9cff2e, poly: 0x121314, wood: 0xa6ff3c, wood2: 0xf2f2f2, dark: 0x121314, acc: 0xf2f2f2 },
+  blaster: { body: 0xf4f6f8, body2: 0x5ec8ff, poly: 0x121416, dark: 0x121416, acc: 0xff3030 },
+  buzzer: { body: 0xffc81a, body2: 0x141414, poly: 0x141414, dark: 0x141414, acc: 0xfff1b0 },
+  vanguarda: { body: 0xf4f4f2, body2: 0x1c1c1e, poly: 0x1c1c1e, dark: 0x1c1c1e, acc: 0xff6a13 },
 };
-function packSkin(id, parts) {
-  // cores do pack por material (PACK_PAL: material -> cor); a skin troca cada material pela cor dela
-  const sk = PACK_SKIN[id], byHex = {}; for (const [m, hex] of Object.entries(globalThis.PACK_PAL || {})) if (sk[m] != null) byHex[hex] = sk[m];
-  const out = parts.map(([a, b, hex, mesh, tag]) => [a, b, byHex[hex] ?? hex, mesh, tag]);
-  const longest = parts.map((p, i) => [p[1][2] - p[0][2], i, p[1][0] - p[0][0]]).filter(w => w[2] >= .02).sort((x, y) => y[0] - x[0]).slice(0, 2);
-  longest.forEach(([, i], n) => { const [a, b] = parts[i], y = a[1] + (b[1] - a[1]) * .55, z0 = a[2] + (b[2] - a[2]) * .15, z1 = b[2] - (b[2] - a[2]) * .15;
-    out.push([[b[0], y - .004, z0], [b[0] + .0025, y + .004, z1], sk.glow[n]], [[a[0] - .0025, y - .004, z0], [a[0], y + .004, z1], sk.glow[n]]); });
-  return out;
+function skinV3(id, k, parts) {
+  const sk = SKIN_V3[id], R = GUN_ROLES_V3.R, byHex = {};
+  for (const [role, hex] of Object.entries(R)) if (sk[role] != null) byHex[hex] = sk[role];
+  if (sk.acc != null) byHex[GUN_ROLES_V3.ACC[k]] = sk.acc;
+  return parts.map(p => { const q = p.slice(); q[2] = byHex[p[2]] ?? p[2]; return q; });
 }
 function skinModel(id, parts) {
   if (skinModelCache[id]) return skinModelCache[id];
-  if (parts.pack && PACK_SKIN[id]) return (skinModelCache[id] = packSkin(id, parts));
+  if (parts.v3 && SKIN_V3[id]) return (skinModelCache[id] = skinV3(id, SKIN_MODELS[id].gun, parts));
   const m = SKIN_MODELS[id], map = m.map();
   return (skinModelCache[id] = parts.map(([a, b, hex, mesh]) => [a, b, map[hex] ?? hex, mesh]).concat(m.extra()));
 }
@@ -1516,107 +1510,6 @@ function applySourceFixes(id, parent) {
   }
 }
 let exteriorMesh = null;
-// ---------- Props do pack URBAN (assets/maps/urban-props.js, gerado por tools/pack/build_urban.py) ----------
-// Triângulos com cor por triângulo e normal plana (o mesmo visual facetado dos blocos do mapa).
-function addTrisTo(out, tris, cols, matId = 0) {
-  for (let t = 0; t < cols.length; t++) {
-    const o = t * 9, ax = tris[o], ay = tris[o + 1], az = tris[o + 2], ux = tris[o + 3] - ax, uy = tris[o + 4] - ay, uz = tris[o + 5] - az, vx = tris[o + 6] - ax, vy = tris[o + 7] - ay, vz = tris[o + 8] - az;
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    const c = cols[t], r = (c >> 16 & 255) / 255, g = (c >> 8 & 255) / 255, b = (c & 255) / 255;
-    for (let j = 0; j < 3; j++) {
-      out.p.push(tris[o + j * 3], tris[o + j * 3 + 1], tris[o + j * 3 + 2]); out.n.push(nx, ny, nz); out.c.push(r, g, b);
-      if (out.m) out.m.push(matId); if (out.ao) out.ao.push(tris[o + j * 3 + 1] < .25 ? .82 : 1);
-    }
-  }
-}
-const URBAN_MAT = { dumpsterRed: 2, dumpsterBlue: 2, dumpsterOpen: 2, metalCan: 2, metalCanFull: 2, streetLight: 2, trafficLight: 2, busStop: 2, pipe: 2, duct: 2, ductCorner: 2, barrier2: 2, barrier3: 2, fenceWood: 1 };
-// Caixa ocupada por um prop girado em quartos de volta (q = 0..3) com a base em (x, y, z).
-function urbanBox(key, x, z, q = 0, y = 0) {
-  const b = URBAN_PROPS[key].b, sw = q & 1, hx = (sw ? b[5] - b[2] : b[3] - b[0]) / 2, hz = (sw ? b[3] - b[0] : b[5] - b[2]) / 2;
-  return { min: [x - hx, y + b[1], z - hz], max: [x + hx, y + b[4], z + hz] };
-}
-// Coloca um prop: malha girada em quartos de volta e colisão na caixa dele (postes: só o poste).
-function urbanProp(B, key, x, z, q = 0, y = 0, collide = true) {
-  const prop = URBAN_PROPS[key], cs = [1, 0, -1, 0][q & 3], sn = [0, 1, 0, -1][q & 3], tris = new Array(prop.p.length);
-  for (let i = 0; i < prop.p.length; i += 3) { const px = prop.p[i] / 1000, pz = prop.p[i + 2] / 1000; tris[i] = x + px * cs + pz * sn; tris[i + 1] = y + prop.p[i + 1] / 1000; tris[i + 2] = z - px * sn + pz * cs; }
-  B.mesh(tris, prop.c, URBAN_MAT[key] ?? 0);
-  if (!collide) return;
-  if (prop.pole) { const r = .22, px = x + prop.pole[0] * cs + prop.pole[1] * sn, pz = z - prop.pole[0] * sn + prop.pole[1] * cs; B.collide([px - r, y, pz - r], [px + r, y + 3, pz + r]); return; }
-  const bx = urbanBox(key, x, z, q, y); B.collide(bx.min, bx.max);
-}
-// Props do pack por tema: encostados nas paredes de fora, longe dos nascimentos e sem tocar em nada que já existe
-// (caixas, rampas e decoração), então as rotas não mudam. Nos mapas espelhados do Elimination, cada prop tem o par
-// girado 180° do outro lado, para os dois times verem o mesmo mapa.
-const URBAN_THEME = {
-  azul: ['dumpsterBlue', 'jersey', 'metalCan', 'bag', 'cone', 'barrier3', 'dumpsterRed', 'bagBlue', 'trashPile'],
-  industria: ['dumpsterRed', 'jerseyDirty', 'metalCanFull', 'bagBlue', 'coneTall', 'barrier3', 'dumpsterBlue', 'jersey', 'trashPile', 'cone'],
-  amarelo: ['bollardRetro', 'trashCan', 'drystone', 'bag', 'fenceWood', 'metalCan'],
-  verde: ['jersey', 'jerseyBroken', 'barrier2', 'metalCan', 'cone', 'dumpsterBlue', 'bag'],
-  roxo: ['jersey', 'jerseyDirty', 'cone', 'coneTall', 'bollard', 'barrier3', 'trashCan', 'bagBlue'],
-  laranja: ['drystone', 'fenceWood', 'metalCan', 'bag', 'jerseyBroken', 'trashPile'],
-  areia: ['drystone', 'metalCan', 'bag', 'trashPile', 'bollardRetro', 'dumpsterRed', 'fenceWood'],
-  terracota: ['trashCan', 'metalCan', 'bollardRetro', 'bag', 'bagBlue', 'drystone', 'fenceWood'],
-};
-const URBAN_LIGHTS = { azul: 'streetLight', industria: 'streetLight', roxo: 'trafficLight', verde: 'streetLight', areia: 'streetLight', terracota: 'streetLight', amarelo: 'streetLight', laranja: 'streetLight' };
-function urbanDress(B, mapId, def) {
-  const list = URBAN_THEME[def.theme]; if (!list || def.source) return [];
-  let seed = 0; for (const ch of mapId) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const mirror = !def.dm, placed = [], ax = AX, az = AZ;
-  const hit = (a, b, m) => a.min[0] < b.max[0] + m && a.max[0] > b.min[0] - m && a.min[2] < b.max[2] + m && a.max[2] > b.min[2] - m && a.min[1] < b.max[1] && a.max[1] > b.min[1];
-  const inner = b => b.max[0] > -ax + .01 && b.min[0] < ax - .01 && b.max[2] > -az + .01 && b.min[2] < az - .01 && b.max[1] > .05;
-  // decoração rente às paredes (rodapé, pilastras, até 0,2 m) fica atrás do prop; o resto não pode ser tocado
-  const flush = d => d.max[0] < -ax + .2 || d.min[0] > ax - .2 || d.max[2] < -az + .2 || d.min[2] > az - .2;
-  const blockers = boxes.filter(inner), decoBlock = B.decos.filter(d => d.max[1] > .1 && inner(d) && !flush(d));
-  const rampBox = r => ({ min: [r.x0, 0, r.z0], max: [r.x1, 9, r.z1] });
-  const spawnOk = (bx) => {
-    const sp = !def.dm && def.spawn; if (sp) for (const s of [1, -1]) { const z0 = s * -(sp.z0 - 1.5), z1 = s * -(sp.z1 + 1.5); if (hit(bx, { min: [-sp.hx - 1.5, 0, Math.min(z0, z1)], max: [sp.hx + 1.5, 9, Math.max(z0, z1)] }, 0)) return false; }
-    if (def.dmSpawns) for (const [x, z] of def.dmSpawns) if (bx.min[0] < x + 1.6 && bx.max[0] > x - 1.6 && bx.min[2] < z + 1.6 && bx.max[2] > z - 1.6) return false;
-    if (MAP.exit && Math.abs((bx.min[2] + bx.max[2]) / 2) > Math.abs(MAP.exit.zc) - 2.5) return false;
-    return true;
-  };
-  const free = (bx, host) => spawnOk(bx) && !blockers.some(o => o !== host && hit(bx, o, .45)) && !decoBlock.some(o => hit(bx, o, .03)) && !ramps.some(r => hit(bx, rampBox(r), .6)) && !placed.some(o => hit(bx, o, .35));
-  // 1,4 m livres na frente do prop (não fecha beco nem corredor)
-  const clear = (bx, f) => { const c = { min: bx.min.slice(), max: bx.max.slice() }, k = f.axis === 'x' ? 0 : 2;
-    if (f.n > 0) { c.min[k] = bx.max[k]; c.max[k] = bx.max[k] + 1.4; } else { c.max[k] = bx.min[k]; c.min[k] = bx.min[k] - 1.4; }
-    c.min[1] = 0; c.max[1] = 2; return !blockers.some(o => hit(c, o, 0)) && c.min[0] > -ax && c.max[0] < ax && c.min[2] > -az && c.max[2] < az; };
-  const put = (key, x, z, q, f) => {
-    const host = f && f.host, mh = host && blockers.find(o => Math.abs(o.min[0] + host.max[0]) < .01 && Math.abs(o.min[2] + host.max[2]) < .01);
-    const bx = urbanBox(key, x, z, q); if (!free(bx, host) || (f && !clear(bx, f))) return false;
-    let mb = null; if (mirror) { mb = urbanBox(key, -x, -z, (q + 2) & 3); if (!free(mb, mh) || hit(bx, mb, .6) || (f && !clear(mb, { axis: f.axis, n: -f.n }))) return false; }
-    urbanProp(B, key, x, z, q); placed.push(bx); if (mb) { urbanProp(B, key, -x, -z, (q + 2) & 3); placed.push(mb); }
-    return true;
-  };
-  // Faces onde encostar: as quatro paredes de fora e as laterais dos prédios (blocos com 2,3 m ou mais e 3 m de face).
-  const faces = [{ axis: 'x', c: -ax, n: 1, a0: -az, a1: az }, { axis: 'x', c: ax, n: -1, a0: -az, a1: az }, { axis: 'z', c: -az, n: 1, a0: -ax, a1: ax }, { axis: 'z', c: az, n: -1, a0: -ax, a1: ax }];
-  for (const b of blockers) if (b.max[1] - Math.max(0, b.min[1]) >= 2.3 && b.min[1] < .1) {
-    if (b.max[2] - b.min[2] >= 3) { faces.push({ axis: 'x', c: b.min[0], n: -1, a0: b.min[2], a1: b.max[2], host: b }, { axis: 'x', c: b.max[0], n: 1, a0: b.min[2], a1: b.max[2], host: b }); }
-    if (b.max[0] - b.min[0] >= 3) { faces.push({ axis: 'z', c: b.min[2], n: -1, a0: b.min[0], a1: b.max[0], host: b }, { axis: 'z', c: b.max[2], n: 1, a0: b.min[0], a1: b.max[0], host: b }); }
-  }
-  const cap = mirror ? 10 : 24; let n = 0;
-  for (const f of faces) {
-    for (let a = f.a0 + 1.2 + rnd() * 2; a < f.a1 - 1.2 && n < cap; a += 3.4 + rnd() * 4) {
-      const key = list[Math.floor(rnd() * list.length)], b = URBAN_PROPS[key].b, long = (b[3] - b[0]) >= (b[5] - b[2]);
-      // eixo longo paralelo à face, costas para ela
-      const q = (f.axis === 'x' ? (long ? 1 : 0) : (long ? 0 : 1)) + (f.n < 0 ? 2 : 0), bb = urbanBox(key, 0, 0, q);
-      const depth = f.axis === 'x' ? bb.max[0] : bb.max[2], off = f.c + f.n * (depth + .22);
-      if (!(f.axis === 'x' ? put(key, off, a, q, f) : put(key, a, off, q, f))) continue;
-      n++;
-      // saco ou lixo ao lado de caçambas e latas
-      if (/dumpster|Can/.test(key) && rnd() < .6) {
-        const k2 = rnd() < .5 ? 'bag' : 'trashPile', along = (f.axis === 'x' ? bb.max[2] : bb.max[0]) + .6, d2 = urbanBox(k2, 0, 0, 0).max[0], o2 = f.c + f.n * (d2 + .22);
-        f.axis === 'x' ? put(k2, o2, a + along, 0, f) : put(k2, a + along, o2, 0, f);
-      }
-    }
-  }
-  // dois postes de luz no meio das paredes laterais, virados para dentro
-  const lamp = URBAN_LIGHTS[def.theme];
-  if (lamp) { const d = URBAN_PROPS[lamp].b; for (const s of mirror ? [-1] : [-1, 1]) for (const a of [-az * .35, az * .35]) {
-    const q = s < 0 ? 1 : 3, x = s * (ax - (d[5] - d[2]) / 2 - .22), bx = urbanBox(lamp, x, a, q), mb = urbanBox(lamp, -x, -a, (q + 2) & 3);
-    if (!free(bx) || (mirror && !free(mb))) continue;
-    urbanProp(B, lamp, x, a, q); placed.push(bx); if (mirror) { urbanProp(B, lamp, -x, -a, (q + 2) & 3); placed.push(mb); } } }
-  return placed;
-}
 function buildMap(id) {
   const mapId = MAPS[id] ? id : 'caixas';
   const def = MAPS[mapId], baseK = THEMES[def.theme];
@@ -1684,8 +1577,6 @@ function buildMap(id) {
     solid,
     ramp,
     deco: (a, b, hex, matId = null) => { decos.push({ min: a, max: b }); addBoxTo(out, a, b, hex, false, false, matId != null ? matId : matOfHex(hex), 1.0, 0.82); }, // só visual: sem colisão, sem bloquear tiro
-    // Malha pronta (props do pack URBAN): triângulos com cor própria; colisão à parte, com B.collide.
-    mesh: (tris, cols, matId) => addTrisTo(out, tris, cols, matId),
     collide: (a, b) => boxes.push({ min: a, max: b, deck: false }),
     decos,
     deck: (a, b, col) => solid(a, b, col, true),
@@ -1702,7 +1593,6 @@ function buildMap(id) {
   solid([-AX, 0, AZ], [AX, WALL_H, AZ + 1], K.wall);
   def.build(B, K);
   if (globalThis.V2Maps && V2Maps.decorateMap) V2Maps.decorateMap(mapId, B, K, AX, AZ);
-  if (globalThis.URBAN_PROPS && !def.practice) urbanDress(B, mapId, def);
   if (worldMesh) { scene.remove(worldMesh); worldMesh.geometry.dispose(); }
   worldMesh = new THREE.Mesh(geoFrom(out), worldMat);
   if (typeof v2Mats !== 'undefined' && v2Mats) { worldMesh.castShadow = true; worldMesh.receiveShadow = true; }
@@ -3014,16 +2904,6 @@ const GRIP_FIT = {
   smoke: [[[.012, -.0761, -.0025], .024, .024]],
 };
 for (const [w, fits] of Object.entries(GRIP_FIT)) ARMS[w] = ARMS[w].map((a, i) => ({ ...a, grip: fits[i][0], ch: { ...a.ch, hy: fits[i][1], hz: fits[i][2], ct: fits[i][3] ?? 1 } }));
-// Armas do pack: cabo e guarda-mão medidos no próprio modelo (tools/pack/build_guns.py corta o corpo por um plano na
-// altura da mão). Coronha sem cabo de pistola (M14, escopeta): a mão fecha no pescoço da coronha, inclinada.
-if (globalThis.PACK_GUN_INFO) for (const [w, inf] of Object.entries(PACK_GUN_INFO)) {
-  const g = inf.grips || {}, a = ARMS[w]; if (!a || !g.right) continue;
-  const [rp, rhy, rhz, kind] = g.right, R = { ...a[1], grip: rp, ch: { ...a[1].ch, hy: rhy, hz: rhz, ct: 1 } };
-  if (kind === 'wrist') R.axis = [0, -.55, .85];
-  const L = g.left ? { ...a[0], grip: g.left[0], ch: { ...a[0].ch, hy: g.left[1], hz: g.left[2], ct: 1 } }
-    : { ...a[0], grip: [rp[0] - .012, rp[1] - .004, rp[2] - .006], ch: { ...a[0].ch, hy: .027, hz: .04, ct: .3 } };
-  ARMS[w] = [L, R];
-}
 vmScene.add(new THREE.HemisphereLight(0xaad2f5, 0x38414a, 0.85));
 { const sun = new THREE.DirectionalLight(0xfff4e0, 1.15); sun.position.set(0.6, 1.2, 0.7); vmScene.add(sun);
   const rim = new THREE.DirectionalLight(0x68c4f5, 0.45); rim.position.set(-0.8, 0.5, -0.6); vmScene.add(rim); }
@@ -3049,7 +2929,8 @@ setSleeveColor(S.pcol);
    A mão é orientada pelo cabo (eixo do indicador ao mindinho) e pelo cotovelo (ou pelo lado do dorso), e a manga
    sai do pulso da luva até o cotovelo: punho, mão e antebraço sempre ligados. */
 const HAND_PALM = -.016, HAND_KNUCKLE = -.036, HAND_T = .015, HAND_REACH = .03, HAND_WRIST = new V3(0, -.001, .068);
-const HAND_COL = { skin: 0xd39c76, knuckle: 0xc48b66, nail: 0xf0cdb8, band: 0x2c3238, glove: 0x3a3e43, arm: 0xc98d66, sleeve: 0x2f3b47 };
+// Luva tática estilizada: luva grafite, placa clara nos nós, pontas dos dedos à mostra (pele) e punho com filete ciano.
+const HAND_COL = { skin: 0xd8a47c, knuckle: 0x5a6676, nail: 0xf0cdb8, band: 0x37e0ff, glove: 0x2b3038, arm: 0xc98d66, sleeve: 0x2f3b47 };
 // Peça arredondada da mão: seções transversais em superelipse (quadrado de cantos bem redondos, 10 lados) ao longo
 // de -Z, com tampas nas pontas e faces planas. secs: [z, largura, altura, centro y, centro x].
 function handLoft(secs, hex, part, n = 2.6, N = 10) {
@@ -3068,7 +2949,7 @@ function handLoft(secs, hex, part, n = 2.6, N = 10) {
 // A da ponta afina até a ponta do dedo e leva a unha.
 function fingerSeg(L, w, T, part, tip) {
   const ov = T * .42;
-  if (!tip) return handLoft([[ov, w * .62, T * .6], [ov * .45, w * .92, T * .92], [-L * .5, w, T], [-L - ov * .45, w * .93, T * .92], [-L - ov, w * .62, T * .6]], HAND_COL.skin, part);
+  if (!tip) return handLoft([[ov, w * .62, T * .6], [ov * .45, w * .92, T * .92], [-L * .5, w, T], [-L - ov * .45, w * .93, T * .92], [-L - ov, w * .62, T * .6]], HAND_COL.glove, part);
   const g = new THREE.Group(), m = handLoft([[ov, w * .62, T * .6], [ov * .45, w * .93, T * .92], [-L * .55, w * .9, T * .86], [-L * .85, w * .78, T * .72], [-L, w * .42, T * .38]], HAND_COL.skin, part);
   const nail = handLoft([[-L * .42, w * .5, T * .1, T * .4], [-L * .8, w * .56, T * .12, T * .34], [-L * .93, w * .4, T * .08, T * .26]], HAND_COL.nail, part + '.n');
   g.add(m, nail); g.userData.seg = m; return g;
@@ -3119,62 +3000,21 @@ function mixGrip(hand, w) {
 // ch: meia altura (hy, no eixo do dorso) e meia profundidade (hz, da palma para a frente) do cabo segurado; ci e ct:
 // quanto o indicador e o polegar fecham em repouso (indicador meio esticado = dedo no gatilho); iz: o indicador
 // fecha num ponto à frente/atrás do centro do canal (o anel da karambit).
-// Mão do pack (low_poly_male_base, wh_nerevar, CC-BY-4.0): a malha do modelo com ossos (palma, três falanges por dedo,
-// duas no polegar), gerada por tools/pack/build_body.py nos mesmos eixos e medidas desta mão. Os ossos ficam nos
-// mesmos lugares das juntas acima, então a pegada medida em cada arma fecha a mão do modelo do mesmo jeito.
-const BASE_HAND = globalThis.BODY_BASE && BODY_BASE.hand, baseHandGeo = [null, null];
-let baseHandMat = null;
-function baseHandGeometry(left) {
-  const k = left ? 1 : 0; if (baseHandGeo[k]) return baseHandGeo[k];
-  const H = BASE_HAND, n = H.p.length / 3, pos = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3), c = new THREE.Color(HAND_COL.glove);
-  for (let i = 0; i < n; i++) {
-    pos[i * 3] = H.p[i * 3] / 1e5 * (left ? -1 : 1); pos[i * 3 + 1] = H.p[i * 3 + 1] / 1e5; pos[i * 3 + 2] = H.p[i * 3 + 2] / 1e5;
-    si[i * 4] = H.b[i * 2]; si[i * 4 + 1] = H.b[i * 2 + 1]; sw[i * 4] = H.w[i * 2]; sw[i * 4 + 1] = H.w[i * 2 + 1];
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  const idx = H.i.slice(); if (left) for (let t = 0; t < idx.length; t += 3) { const a = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = a; }
-  let g = new THREE.BufferGeometry(); g.setIndex(idx);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-  g = g.toNonIndexed(); g.computeVertexNormals(); g.computeBoundingSphere();   // faces planas, como o resto do jogo
-  return (baseHandGeo[k] = g);
-}
-// Mão 15% maior que a do rig (tamanho de mão de adulto ao lado da arma em escala real); o canal medido de cada cabo é
-// dividido pela mesma escala, então a mão continua encostando no cabo sem atravessar.
-const BASE_HAND_SCALE = 1.15;
-function buildBaseHand(left, ch) {
-  const T = HAND_T, s = left ? -1 : 1, root = new THREE.Group(), k = BASE_HAND_SCALE;
-  ch = { ...ch, hy: (ch.hy ?? .013) / k, hz: (ch.hz ?? .02) / k, ...(ch.iz != null ? { iz: ch.iz / k } : {}) };
-  const set = gripSet(ch); root.scale.setScalar(k);
-  if (!baseHandMat) { baseHandMat = globalThis.V2Operators && typeof v2Mats !== 'undefined' && v2Mats ? V2Operators.createCharacterMaterial(THREE, v2Mats) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .05 }); baseHandMat.skinning = true; }
-  const palm = new THREE.Bone(); root.add(palm); const bones = [palm], fingers = [];
-  for (let f = 0; f < 4; f++) {
-    const L = HAND_LEN[f], j = [new THREE.Bone(), new THREE.Bone(), new THREE.Bone()];
-    j[0].position.set(s * BASE_HAND.fx[f], HAND_PALM + T / 2, HAND_KNUCKLE + HAND_KZ[f]); j[1].position.z = -L[0]; j[2].position.z = -L[1];
-    palm.add(j[0]); j[0].add(j[1]); j[1].add(j[2]); bones.push(...j); fingers.push(j);
-  }
-  const t1 = new THREE.Bone(), t2 = new THREE.Bone(), ref = BASE_HAND.thumbRef;
-  t1.position.set(s * ref[0], ref[1], ref[2]); t2.position.z = -HAND_THUMB[0]; palm.add(t1); t1.add(t2); bones.push(t1, t2);
-  const mesh = new THREE.SkinnedMesh(baseHandGeometry(left), baseHandMat); mesh.frustumCulled = false; mesh.userData.part = 'palm'; root.add(mesh);
-  root.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
-  // base do polegar no lugar desta pegada (o osso leva a malha junto)
-  t1.position.set(s * -.041, HAND_PALM - .002, set.tb);
-  const wr = BASE_HAND.wrist;
-  root.userData = { hand: true, s, C: set.C, fingers, closed: set.closed, thumb: [t1, t2], thumbClosed: set.thumbClosed, curl: [-1, -1, -1, -1], rest: [1, ch.ci ?? 1, ch.ct ?? 1], sets: { main: set }, mix: '',
-    wrist: new V3(s * (wr[0] + wr[1]) / 2, (wr[2] + wr[3]) / 2, .066) };
-  setHandCurl(root, 1, ch.ci ?? 1, ch.ct ?? 1);
-  root.userData.baseScale = k;
-  return root;
-}
+// A mão é 12% maior que o rig (luva grossa ao lado da arma em escala real); o canal medido de cada cabo é dividido pela
+// mesma escala, então a luva continua encostando no cabo sem atravessar.
+const HAND_SCALE = 1.12;
 function buildHand(left = false, ch = {}) {
-  if (BASE_HAND) return buildBaseHand(left, ch);
-  const T = HAND_T, s = left ? -1 : 1;
-  const root = new THREE.Group(), add = m => (root.add(m), m);
+  const T = HAND_T, s = left ? -1 : 1, hk = HAND_SCALE;
+  ch = { ...ch, hy: (ch.hy ?? .013) / hk, hz: (ch.hz ?? .02) / hk, ...(ch.iz != null ? { iz: ch.iz / hk } : {}) };
+  const root = new THREE.Group(), add = m => (root.add(m), m); root.scale.setScalar(hk);
   // Palma: do pulso aos nós, mais larga nos nós, dorso levemente arqueado; nós dos dedos em relevo; base do polegar.
-  add(handLoft([[.072, .046, .03, -.001], [.05, .054, .03, -.001], [.026, .064, .031, -.0005], [0, .071, .031, -.0005], [-.026, .075, .028, -.002], [-.04, .07, .02, -.004], [-.046, .056, .011, -.004]], HAND_COL.skin, 'palm', 2.8));
+  add(handLoft([[.072, .046, .03, -.001], [.05, .054, .03, -.001], [.026, .064, .031, -.0005], [0, .071, .031, -.0005], [-.026, .075, .028, -.002], [-.04, .07, .02, -.004], [-.046, .056, .011, -.004]], HAND_COL.glove, 'palm', 2.8));
+  // placa de proteção no dorso, por cima dos nós (luva tática)
+  add(handLoft([[-.004, .056, .006, .0175], [-.016, .066, .008, .0172], [-.03, .07, .007, .0165], [-.038, .062, .005, .015]], HAND_COL.knuckle, 'plate', 3));
   for (let f = 0; f < 4; f++) add(handLoft([[-.022, .011, .006, .011, s * (-.0255 + f * .017)], [-.032, .015, .009, .0105, s * (-.0255 + f * .017)], [-.042, .011, .006, .008, s * (-.0255 + f * .017)]], HAND_COL.knuckle, 'knuckle'));
-  add(handLoft([[.04, .014, .01, -.015, s * -.025], [.028, .024, .02, -.019, s * -.026], [.006, .027, .022, -.02, s * -.027], [-.01, .021, .017, -.018, s * -.026], [-.018, .01, .008, -.015, s * -.024]], HAND_COL.skin, 'thenar'));
-  add(handLoft([[.074, .05, .034, -.001], [.058, .056, .036, -.001]], HAND_COL.band, 'cuff', 3));
+  add(handLoft([[.04, .014, .01, -.015, s * -.025], [.028, .024, .02, -.019, s * -.026], [.006, .027, .022, -.02, s * -.027], [-.01, .021, .017, -.018, s * -.026], [-.018, .01, .008, -.015, s * -.024]], HAND_COL.glove, 'thenar'));
+  add(handLoft([[.078, .056, .04, -.001], [.06, .062, .043, -.001]], HAND_COL.glove, 'cuff', 3));
+  add(handLoft([[.07, .0625, .0435, -.001], [.065, .0625, .0435, -.001]], HAND_COL.band, 'cuff.line', 3));
   // Dedos: comprimentos de mão de verdade (médio mais longo, mindinho mais curto); os nós formam uma linha curva.
   const W = [.0158, .0162, .0152, .0132], KZ = HAND_KZ, LEN = HAND_LEN;
   const fingers = [], set = gripSet(ch);
@@ -3189,7 +3029,7 @@ function buildHand(left = false, ch = {}) {
   const t1 = new THREE.Group(), t2 = new THREE.Group(), TL = HAND_THUMB;
   t1.position.set(s * -.041, HAND_PALM - .002, set.tb); t2.position.z = -TL[0];
   t1.add(fingerSeg(TL[0], .02, .018, 'thumb.0', false)); t2.add(fingerSeg(TL[1], .0185, .0165, 'thumb.1', true)); t1.add(t2); root.add(t1);
-  root.userData = { hand: true, s, C: set.C, fingers, closed: set.closed, thumb: [t1, t2], thumbClosed: set.thumbClosed, curl: [-1, -1, -1, -1], rest: [1, ch.ci ?? 1, ch.ct ?? 1], sets: { main: set }, mix: '' };
+  root.userData = { hand: true, s, C: set.C, fingers, closed: set.closed, thumb: [t1, t2], thumbClosed: set.thumbClosed, curl: [-1, -1, -1, -1], rest: [1, ch.ci ?? 1, ch.ct ?? 1], sets: { main: set }, mix: '', baseScale: hk };
   setHandCurl(root, 1, ch.ci ?? 1, ch.ct ?? 1);
   return root;
 }
@@ -3224,34 +3064,21 @@ const sleeveWrist = new V3(), sleeveX = new V3(), sleeveY = new V3(), sleeveZ = 
 // Manga: antebraço do modelo do pack (seção oval, grossa no cotovelo, do tamanho do pulso da mão na ponta), do
 // cotovelo até o pulso, com o lado largo alinhado à largura da mão.
 function fitSleeve(sleeve, hand, elbow) {
-  if (!BASE_HAND) { fitKnifeArm(sleeve, elbow, handWrist(hand, sleeveWrist), .036); return; }
+  fitKnifeArm(sleeve, elbow, handWrist(hand, sleeveWrist), .036); return;
   handWrist(hand, sleeveWrist, sleeveX); sleeveY.copy(sleeveWrist).sub(elbow); const L = sleeveY.length(); sleeveY.multiplyScalar(1 / Math.max(L, 1e-4));
   sleeveX.addScaledVector(sleeveY, -sleeveX.dot(sleeveY)).normalize(); sleeveZ.crossVectors(sleeveX, sleeveY);
   sleeveM.makeBasis(sleeveX, sleeveY, sleeveZ); sleeve.quaternion.setFromRotationMatrix(sleeveM);
   sleeve.position.copy(elbow).add(sleeveWrist).multiplyScalar(.5); sleeve.scale.set(1, L, 1);
 }
 // Antebraço: anéis ovais de 8 lados ao longo de +Y (-0,5 cotovelo, +0,5 pulso), medidas em metros na escala da mão.
-function forearmGeometry() {
-  // Antebraço grosso como no CS: pele do pulso até perto do cotovelo, punho da luva no pulso e a manga no cotovelo.
-  const wr = BASE_HAND.wrist, k = BASE_HAND_SCALE, ax = ((wr[1] - wr[0]) / 2 + .007) * k, az = Math.max(((wr[3] - wr[2]) / 2 + .007) * k, ax * .86);
-  const C = { skin: HAND_COL.arm, glove: HAND_COL.glove, sleeve: HAND_COL.sleeve };
-  const rings = [[-.56, .068, .064, 'sleeve'], [-.2, .07, .065, 'sleeve'], [-.12, .066, .061, 'skin'], [.15, .058, .053, 'skin'], [.4, ax + .006, az + .005, 'skin'], [.44, ax + .004, az + .004, 'glove'], [.5, ax + .003, az + .003, 'glove']], N = 10, p = [], c = [];
-  const pt = (r, i) => { const a = (i + .5) / N * TAU; return [Math.cos(a) * r[1], r[0], Math.sin(a) * r[2]]; }, col = new THREE.Color();
-  const tri = (a, b, d, hex) => { p.push(...a, ...b, ...d); col.setHex(hex); for (let j = 0; j < 3; j++) c.push(col.r, col.g, col.b); };
-  for (let q = 0; q < rings.length - 1; q++) for (let i = 0; i < N; i++) { const hex = C[rings[q + 1][3]], a = pt(rings[q], i), b = pt(rings[q], i + 1), d = pt(rings[q + 1], i + 1), e = pt(rings[q + 1], i); tri(a, d, b, hex); tri(a, e, d, hex); }
-  const r0 = rings[0]; for (let i = 0; i < N; i++) tri([0, r0[0], 0], pt(r0, i), pt(r0, i + 1), C.sleeve);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
-}
 const handRoll = new THREE.Quaternion(), handEuler = new THREE.Euler(), handTmp = new V3(), handTmp2 = new V3(), AXIS_Z = new V3(0, 0, 1);
 const smooth01 = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const MUZZLE = { rifle: [0, .01, -.675], pistol: [0, .043, -.357], sniper: [0,.025,-.945], m4a4: [0,.006,-.79], m4a1s: [0,.006,-.95], usps: [0,.015,-.45], ssg: [0,.01,-.9], ump: [0,.005,-.48], bucky: [0,.014,-.75], glock: [0,.006,-.226], galil: [0,.007,-.68], famas: [0,.005,-.593] };
-// Armas do Ultimate Gun Pack (Quaternius, CC0; assets/models/guns-pack.js, gerado por tools/pack/build_guns.py):
-// mesma escala para todas, cano para -Z, gatilho no lugar de antes e peças marcadas para o rig (pente, ferrolho,
-// telha). A Deagle separa o ferrolho móvel; a M4A1-S e a USP-S usam os silenciadores do próprio pack.
-if (globalThis.PACK_GUNS) for (const [k, parts] of Object.entries(PACK_GUNS)) {
-  const inf = PACK_GUN_INFO[k], list = parts.filter(p => p[4] !== 'slide').map(p => p.slice());
-  list.pack = inf.src; GUNS[k] = list; MUZZLE[k] = [0, inf.muzzle[1], inf.muzzle[2] - .004];
-  if (k === 'pistol') DEAGLE_SLIDE.splice(0, DEAGLE_SLIDE.length, ...parts.filter(p => p[4] === 'slide').map(p => p.slice(0, 4)));
+// Armas v3 (assets/models/guns-v3.js): modelos próprios estilizados, com cabo e guarda-mão nos pontos de GRIP_FIT e as
+// peças de recarga marcadas no desenho. A Deagle traz o ferrolho separado (DEAGLE_SLIDE), que recua no tiro.
+if (globalThis.GUNS_V3) for (const [k, g] of Object.entries(GUNS_V3)) {
+  GUNS[k] = g.parts; MUZZLE[k] = g.muzzle.slice();
+  if (k === 'pistol' && g.slide) DEAGLE_SLIDE.splice(0, DEAGLE_SLIDE.length, ...g.slide);
 }
 const VM_BASE = { rifle: [.15, -.16, -.40], pistol: [.13, -.105, -.38], knife: [.005, -.11, -.38], sniper: [.15, -.16, -.38] };
 VM_BASE.m4a4 = VM_BASE.m4a1s = VM_BASE.galil = VM_BASE.rifle; VM_BASE.famas = [.15, -.165, -.36]; VM_BASE.glock = VM_BASE.pistol; VM_BASE.ump = [.14, -.15, -.38]; VM_BASE.he = VM_BASE.flash = VM_BASE.smoke = [.13, -.15, -.38]; VM_BASE.c4 = [.06, -.13, -.36]; VM_BASE.medgun = VM_BASE.pistol; VM_BASE.bucky = [.15, -.16, -.40]; VM_BASE.usps = VM_BASE.pistol; VM_BASE.ssg = VM_BASE.sniper; VM_BASE.butterfly = VM_BASE.pistol;
@@ -3387,8 +3214,18 @@ function buildButterfly() {
   return { pivot, blade, free };
 }
 // Manga em prisma de 6 lados facetado (V2Weapons) ou bloco (fallback de testes).
-const armMat = BASE_HAND && globalThis.V2Operators && typeof v2Mats !== 'undefined' && v2Mats ? V2Operators.createCharacterMaterial(THREE, v2Mats) : BASE_HAND ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }) : sleeveMat;
-const knifeArmGeo = BASE_HAND ? forearmGeometry() : globalThis.V2Weapons ? V2Weapons.createSleeveGeometry(THREE) : new THREE.BoxGeometry(2,1,2), knifeArmUp = new V3(0,1,0);
+// Antebraço: manga de jaqueta (azul-marinho) até a braçadeira grafite com filete ciano, que encosta no punho da luva.
+const armMat = globalThis.V2Operators && typeof v2Mats !== 'undefined' && v2Mats ? V2Operators.createCharacterMaterial(THREE, v2Mats) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 });
+function sleeveV3Geometry() {
+  const C = { sleeve: 0x33445a, fold: 0x2a3849, bracer: 0x22262d, line: 0x37e0ff };
+  const rings = [[-.56, 1.5, 'sleeve'], [-.25, 1.56, 'sleeve'], [-.18, 1.5, 'fold'], [-.1, 1.44, 'sleeve'], [.0, 1.36, 'bracer'], [.28, 1.2, 'bracer'], [.3, 1.24, 'line'], [.34, 1.24, 'line'], [.36, 1.19, 'bracer'], [.5, 1.02, 'bracer']], N = 10, p = [], c = [], col = new THREE.Color();
+  const pt = (r, i) => { const a = (i + .5) / N * TAU; return [Math.cos(a) * r[1], r[0], Math.sin(a) * r[1] * .9]; };
+  const tri = (a, b, d, hex) => { p.push(...a, ...b, ...d); col.setHex(hex); for (let j = 0; j < 3; j++) c.push(col.r, col.g, col.b); };
+  for (let q = 0; q < rings.length - 1; q++) for (let i = 0; i < N; i++) { const hex = C[rings[q + 1][2]], a = pt(rings[q], i), b = pt(rings[q], i + 1), d = pt(rings[q + 1], i + 1), e = pt(rings[q + 1], i); tri(a, d, b, hex); tri(a, e, d, hex); }
+  const r0 = rings[0]; for (let i = 0; i < N; i++) tri([0, r0[0], 0], pt(r0, i), pt(r0, i + 1), C.sleeve);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
+}
+const knifeArmGeo = sleeveV3Geometry(), knifeArmUp = new V3(0,1,0);
 const knifeArmA = new V3(), knifeArmB = new V3(), knifeArmDir = new V3();
 // Pose channels: hand x/y/z, pitch/yaw/roll, blade hinge, free hinge, left x/y/z/roll, finger opening, presentation at the index finger,
 // and (butterfly) the knife standing up around its pin.
@@ -3677,7 +3514,7 @@ function buildDeagleHands(g,body){
   // (pegada medida como GRIP_FIT, no espaço dos grupos animados)
   // (cabo da Deagle medido: 3,4 cm de largura, 7,8 cm de profundidade, inclinado para trás; a esquerda envolve a direita)
   // com o modelo do pack, o cabo vem medido nele (no espaço da arma; aqui, relativo ao grupo de cada mão)
-  const pg=globalThis.PACK_GUN_INFO&&PACK_GUN_INFO.pistol&&PACK_GUN_INFO.pistol.grips.right;
+  const pg=null;
   const rg=pg?placeHand(buildHand(false,{hy:pg[1],hz:pg[2],ci:.45}),{grip:[pg[0][0]-.012,pg[0][1]+.085,pg[0][2]-.005],axis:[0,-1,.22],back:[1,0,0]})
     :placeHand(buildHand(false,{hy:.017,hz:.039,ci:.45}),{grip:[-.012,-.0052,.017],axis:[0,-1,.22],back:[1,0,0]});
   const lg=pg?placeHand(buildHand(true,{hy:pg[1]+.012,hz:pg[2]+.006,ct:.3}),{grip:[pg[0][0]-.012+.025,pg[0][1]-.004+.09,pg[0][2]-.006+.01],axis:[0,-1,.22],back:[-1,0,0]})
@@ -3728,7 +3565,6 @@ const VM_PARTS = {
 };
 VM_PARTS.m4a1s = VM_PARTS.m4a4;
 // ferrolho das snipers do pack: gira em volta da linha do cano
-if (globalThis.PACK_GUN_INFO) for (const k of ['sniper', 'ssg']) if (PACK_GUN_INFO[k]) VM_PARTS[k] = { ...VM_PARTS[k], axis: PACK_GUN_INFO[k].muzzle[1] };
 const partBox = p => { const c = [], s = []; for (let j = 0; j < 3; j++) { c.push((p[0][j] + p[1][j]) / 2); s.push(Math.abs(p[1][j] - p[0][j])); } return [c, s]; };
 function splitGun(k, list) {
   const spec = VM_PARTS[k] || {}, out = { body: [], mag: [], bolt: [], pump: [] };
