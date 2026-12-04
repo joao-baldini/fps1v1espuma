@@ -2865,28 +2865,29 @@ const DEAGLE_SLIDE = [
 // Mão de apoio (esquerda) por baixo do guarda-mão: palma para cima, indicador para a frente, dedos subindo pelo lado
 // direito; mão do gatilho no cabo de pistola, com o dorso para fora e os dedos dando a volta pela frente.
 // Mão de apoio: o pulso aponta para o cotovelo (a mão segue o antebraço, que entra pelo canto de baixo à esquerda).
-// Mão de apoio por baixo do guarda-mão (como no CS): dorso para baixo, palma encostada embaixo, dedos subindo pelo lado
-// direito e polegar pelo esquerdo; o canal é o guarda-mão medido (meia altura, meia largura).
-const supportHand = (grip, to, ch = { hy: .021, hz: .024 }, back = [0, -1, 0]) => ({ left: true, grip, axis: [0, 0, 1], back, ch, to });
+// Mão de apoio por baixo do guarda-mão (como no CS): a mão gira em volta do guarda-mão até o pulso ficar reto com o
+// antebraço (sem dorso fixo), dedos subindo pelo lado direito, a mão um pouco na diagonal (como uma mão de verdade num
+// guarda-mão) e o indicador meio esticado para a frente; o canal é o guarda-mão medido (meia altura, meia largura).
+const supportHand = (grip, to, ch = { hy: .021, hz: .024 }, back = null) => ({ left: true, grip, axis: [.3, .15, 1], ...(back ? { back } : {}), ch: { ci: .4, ...ch }, to });
 const triggerHand = (grip, to, axis = [0, -1, .3], ch = { hy: .013, hz: .02 }, back = [1, 0, 0]) => ({ grip, axis, back, ch: { ci: .45, ...ch }, to });
 // Pistolas: a esquerda envolve os dedos da direita pelo lado esquerdo (dorso para a esquerda).
 const cupHand = (grip, to, axis = [0, -1, .25]) => ({ left: true, grip, axis, back: [-1, 0, 0], ch: { hy: .03, hz: .034 }, to });
 const ARMS = {
-  rifle:  [supportHand([0, -.03, -.42], [-.06, -.36, -.22]), triggerHand([0, -.085, .01], [.17, -.32, .32])],
+  rifle:  [supportHand([0, -.03, -.42], [-.26, -.17, -.07]), triggerHand([0, -.085, .01], [.17, -.32, .32])],
   pistol: [cupHand([-.022, -.1, .02], [-.22, -.33, .26]), triggerHand([0, -.09, .022], [.16, -.33, .32], [0, -1, .25], { hy: .015, hz: .026 })],
   knife:  [],
-  sniper: [supportHand([0, -.035, -.45], [-.06, -.36, -.25]), triggerHand([0, -.085, .02], [.17, -.32, .33])],
+  sniper: [supportHand([0, -.035, -.45], [-.26, -.175, -.1]), triggerHand([0, -.085, .02], [.17, -.32, .33])],
 };
 ARMS.m4a4 = ARMS.m4a1s = ARMS.rifle; ARMS.usps = ARMS.pistol; ARMS.ssg = ARMS.sniper; ARMS.butterfly = [];
 ARMS.medgun = ARMS.pistol; ARMS.glock = ARMS.pistol; ARMS.galil = ARMS.rifle;
-ARMS.famas = [supportHand([0, -.055, -.31], [-.06, -.38, -.11]), triggerHand([0, -.095, -.13], [.17, -.32, .30])];
+ARMS.famas = [supportHand([0, -.055, -.31], [-.26, -.195, .04]), triggerHand([0, -.095, -.13], [.17, -.32, .30])];
 // C4: uma mão de cada lado do bloco, segurando as quinas de baixo.
 ARMS.c4 = [{ left: true, grip: [-.055, -.08, -.02], axis: [0, 0, 1], back: [-1, -.4, 0], ch: { hy: .016, hz: .02 }, to: [-.14, -.4, .16] },
   { grip: [.055, -.08, -.02], axis: [0, 0, 1], back: [1, -.4, 0], ch: { hy: .016, hz: .02 }, to: [.14, -.4, .16] }];
 // Granadas: a mão fecha em volta do corpo da granada, em pé.
 ARMS.he = ARMS.flash = ARMS.smoke = [{ grip: [.012, -.075, .005], axis: [0, -1, .15], back: [1, .2, .4], ch: { hy: .02, hz: .02 }, to: [.16, -.33, .32] }];
-ARMS.ump = [supportHand([0, -.045, -.27], [-.06, -.38, -.07]), triggerHand([0, -.08, .015], [.17, -.32, .32])];
-ARMS.bucky = [supportHand([0, -.045, -.47], [-.06, -.37, -.27], { hy: .02, hz: .026 }), triggerHand([0, -.08, .035], [.17, -.32, .34])];
+ARMS.ump = [supportHand([0, -.045, -.27], [-.26, -.185, .08]), triggerHand([0, -.08, .015], [.17, -.32, .32])];
+ARMS.bucky = [supportHand([0, -.045, -.47], [-.26, -.185, -.12], { hy: .02, hz: .026 }), triggerHand([0, -.08, .035], [.17, -.32, .34])];
 // Pegada medida em cada modelo: [centro do cabo, meia altura, meia profundidade, polegar]. O canal é o perfil real do
 // cabo sob os dedos (fatia da arma na faixa dos dedos, contorno que envolve o ponto da pegada); os dedos dobram em
 // volta dele. Nas pistolas, a mão esquerda envolve a direita (o canal dela inclui os dedos da direita). Ver o README.
@@ -2935,7 +2936,7 @@ setSleeveColor(S.pcol);
    sai do pulso da luva até o cotovelo: punho, mão e antebraço sempre ligados. */
 const HAND_PALM = -.016, HAND_KNUCKLE = -.036, HAND_T = .015, HAND_REACH = .03, HAND_WRIST = new V3(0, -.001, .068);
 // Luva tática estilizada: luva grafite, placa clara nos nós, pontas dos dedos à mostra (pele) e punho com filete ciano.
-const HAND_COL = { skin: 0xd8a47c, knuckle: 0x5a6676, nail: 0xf0cdb8, band: 0x37e0ff, glove: 0x2b3038, arm: 0xc98d66, sleeve: 0x2f3b47 };
+const HAND_COL = { skin: 0xd8a47c, knuckle: 0x5a6676, nail: 0xf0cdb8, band: 0x37e0ff, glove: 0x4b5563, arm: 0xc98d66, sleeve: 0x2f3b47 };
 // Peça arredondada da mão: seções transversais em superelipse (quadrado de cantos bem redondos, 10 lados) ao longo
 // de -Z, com tampas nas pontas e faces planas. secs: [z, largura, altura, centro y, centro x].
 function handLoft(secs, hex, part, n = 2.6, N = 10) {
@@ -3085,8 +3086,8 @@ if (globalThis.GUNS_V3) for (const [k, g] of Object.entries(GUNS_V3)) {
   GUNS[k] = g.parts; MUZZLE[k] = g.muzzle.slice();
   if (k === 'pistol' && g.slide) DEAGLE_SLIDE.splice(0, DEAGLE_SLIDE.length, ...g.slide);
 }
-const VM_BASE = { rifle: [.15, -.16, -.40], pistol: [.13, -.105, -.38], knife: [.005, -.11, -.38], sniper: [.15, -.16, -.38] };
-VM_BASE.m4a4 = VM_BASE.m4a1s = VM_BASE.galil = VM_BASE.rifle; VM_BASE.famas = [.15, -.165, -.36]; VM_BASE.glock = VM_BASE.pistol; VM_BASE.ump = [.14, -.15, -.38]; VM_BASE.he = VM_BASE.flash = VM_BASE.smoke = [.13, -.15, -.38]; VM_BASE.c4 = [.06, -.13, -.36]; VM_BASE.medgun = VM_BASE.pistol; VM_BASE.bucky = [.15, -.16, -.40]; VM_BASE.usps = VM_BASE.pistol; VM_BASE.ssg = VM_BASE.sniper; VM_BASE.butterfly = VM_BASE.pistol;
+const VM_BASE = { rifle: [.15, -.16, -.40], pistol: [.13, -.105, -.38], knife: [.075, -.125, -.38], sniper: [.15, -.16, -.38] };
+VM_BASE.m4a4 = VM_BASE.m4a1s = VM_BASE.galil = VM_BASE.rifle; VM_BASE.famas = [.15, -.165, -.36]; VM_BASE.glock = VM_BASE.pistol; VM_BASE.ump = [.14, -.15, -.38]; VM_BASE.he = VM_BASE.flash = VM_BASE.smoke = [.13, -.15, -.38]; VM_BASE.c4 = [.06, -.13, -.36]; VM_BASE.medgun = VM_BASE.pistol; VM_BASE.bucky = [.15, -.16, -.40]; VM_BASE.usps = VM_BASE.pistol; VM_BASE.ssg = VM_BASE.sniper; VM_BASE.butterfly = [.11, -.115, -.38];
 const VM_YAW = { glock: .03, galil: .05, famas: .05, rifle: .05, pistol: .03, knife: 0, sniper: .05, m4a4: .05, m4a1s: .05, usps: .03, ssg: .05, butterfly: 0, ump: .05, bucky: .05, he: .03, flash: .03, smoke: .03, c4: 0, medgun: .03 };
 VM_BASE.usps=[.13,-.145,-.38];VM_BASE.medgun=VM_BASE.usps;VM_BASE.glock=VM_BASE.usps;
 const flashMat = globalThis.V2Weapons
@@ -3106,7 +3107,7 @@ const vmGuns = {}, vmFlash = {}, vmKnives = {};
 // Pegada da karambit como no CS: indicador no anel, cabo atravessando o punho e garra saindo para o centro da tela, curvada para cima.
 const KH_ROT = [-1.2,-.25,-.1], RH_ROT = [0,0,0], KARAMBIT_SCALE = 1.0;
 const KARAMBIT_DIP = .016;
-const KARAMBIT_VIEW = { scale: 1.3, right: [.085,-.04,0], left: [-.115,-.02,.02], leftRot: [-.25,.2,-.05], holder: [-.047,.01,-.025], elbows: [[.50,-.28,.12],[-.42,-.24,.12]] };
+const KARAMBIT_VIEW = { aim: { arm: [.5,-.55,.65], back: [.35,.5,.8] }, scale: 1.08, right: [.085,-.04,0], left: [-.115,-.02,.02], leftRot: [-.25,.2,-.05], holder: [-.047,.01,-.025], elbows: [[.50,-.28,.12],[-.42,-.24,.12]] };
 let karambitGeo = null;
 // Karambit no mesmo estilo das armas: cor chapada com sombreamento fixo por face (tons das caixas).
 const KNIFE_FACE_SHADE = [.80,.80,.80,.80,.80,.80,.70,.70,.70,.70,.70,.70,1,1,1,1,1,1,.50,.50,.50,.50,.50,.50,.90,.90,.90,.90,.90,.90,.62,.62,.62,.62,.62,.62];
@@ -3168,7 +3169,7 @@ function buildKarambit() {
 // Eixo: pino na origem, lâmina para -x, cabos para +x, dorso em +y.
 const BUTTERFLY_SIZE = .90, BUTTERFLY_GAP = .0085, bfWrist = new THREE.Quaternion(), bfInv = new THREE.Quaternion(), bfEuler = new THREE.Euler(), bfGrip = new V3(), bfTmp = new V3();
 // Mesma mão e mesmo lugar da Deagle (bloco de pele no tamanho das armas, embaixo à direita), faca para a frente e à esquerda.
-const BUTTERFLY_VIEW = { scale: 1, right: [-.01,-.02,.02], rightRot: [0,0,0], holder: [-.035,.01,-.03], holderRot: [-.4,-.8,-.3], left: [-.42,-.09,.02], leftRot: [0,.12,-.08], elbows: [[.16,-.33,.32],[-.84,-.50,.32]] };
+const BUTTERFLY_VIEW = { aim: { arm: [.5,-.55,.65], back: [.6,.6,.5] }, scale: .95, right: [-.01,-.02,.02], rightRot: [0,0,0], holder: [-.035,.01,-.03], holderRot: [-.4,-.8,-.3], left: [-.42,-.09,.02], leftRot: [0,.12,-.08], elbows: [[.16,-.33,.32],[-.84,-.50,.32]] };
 let butterflyGeo = null;
 function mergeKnifeParts(parts) {
   const p=[],n=[],c=[];
@@ -3431,7 +3432,7 @@ function fitKnifeArm(mesh, a, b, radius) {
 function applyKnifePose(rig, pose) {
   const butterfly = !!rig.free, V = butterfly ? BUTTERFLY_VIEW : KARAMBIT_VIEW, rr = butterfly ? V.rightRot : RH_ROT;
   rig.right.position.set(V.right[0]+pose[0],V.right[1]+pose[1],V.right[2]+pose[2]);
-  rig.right.rotation.set(rr[0]+pose[3],rr[1]+pose[4],rr[2]+pose[5]);
+  rig.right.rotation.set(rr[0]+pose[3],rr[1]+pose[4],rr[2]+pose[5]); if (rig.baseQ) rig.right.quaternion.multiply(rig.baseQ);
   rig.left.position.set(V.left[0]+pose[8],V.left[1]+pose[9],V.left[2]+pose[10]); rig.left.rotation.set(V.leftRot[0],V.leftRot[1],V.leftRot[2]+pose[11]);
   const opening=pose[12] || 0,presentation=pose[13] || 0;
   if (butterfly) {
@@ -3477,6 +3478,8 @@ function applyKnifePose(rig, pose) {
 // Karambit: o indicador passa no anel (at.x calculado para o indicador ficar no centro do anel) e o cabo atravessa o
 // punho; butterfly: os dois cabos fechados juntos no meio do comprimento.
 // iz: onde o indicador desce (relativo ao centro do canal): na karambit ele passa pelo furo do anel.
+// Facas como no CS/Valorant: só a mão da faca à vista no repouso (a esquerda fica fora da tela).
+let KNIFE_HIDE_LEFT = true, KNIFE_LEFT_AXIS = [1,0,0];
 const KNIFE_GRIP = { knife: { at: [null,-.019,0], hy: .009, hz: .02, iz: -.0146, hand: 1.3 }, butterfly: { at: [.1,.004,0], hy: .013, hz: .016, hand: 1.1 } };
 function fitKnifeGlove(right, holder, pivot, butterfly, V) {
   const KG = KNIFE_GRIP[butterfly ? 'butterfly' : 'knife'], ks = butterfly ? 1 : KARAMBIT_SCALE, hs = KG.hand;
@@ -3498,12 +3501,24 @@ function buildKnifeHands(g, butterfly = false) {
   const rig = butterfly ? buildButterfly() : { pivot: buildKarambit() };
   const pivot = rig.pivot; holder.add(pivot); right.add(holder); if (!butterfly) pivot.scale.setScalar(KARAMBIT_SCALE);
   const glove = fitKnifeGlove(right, holder, pivot, butterfly, V);
+  // Pulso reto: a mão (com a faca) gira inteira para o antebraço sair na direção do cotovelo e o dorso ficar virado
+  // para onde o CS mostra (para cima e para a câmera). A faca acompanha a mão, sem dobrar o pulso.
+  const fz = new V3(0,0,1).applyQuaternion(glove.quaternion), fy = new V3(0,1,0).applyQuaternion(glove.quaternion);
+  const tz = new V3(...V.aim.arm).normalize(), ty = new V3(...V.aim.back); ty.addScaledVector(tz,-ty.dot(tz)).normalize();
+  const mA = new THREE.Matrix4().makeBasis(new V3().crossVectors(fy,fz),fy,fz), mB = new THREE.Matrix4().makeBasis(new V3().crossVectors(ty,tz),ty,tz);
+  const baseQ = new THREE.Quaternion().setFromRotationMatrix(mB.multiply(mA.transpose()));
   // Como nas facas do CS2, a mão esquerda fica à vista, baixa e à esquerda: solta, palma para baixo, dedos meio dobrados.
   const lh=new THREE.Group(), leftGlove=buildHand(true,{ hy: .008, hz: .012 }); leftGlove.scale.setScalar(KNIFE_GRIP[butterfly ? 'butterfly' : 'knife'].hand * (leftGlove.userData.baseScale || 1));
-  placeHand(leftGlove,{ center: [0,0,0], axis: [-1,0,.15], back: [-.4,1,.1] }); setHandCurl(leftGlove,.55,.45,.4); lh.add(leftGlove);
+  // a mão esquerda segue o antebraço: o pulso aponta para o cotovelo, palma para baixo e para dentro, dedos relaxados
+  const lElbow = new V3(...V.elbows[1]).sub(new V3(...V.left));
+  placeHand(leftGlove,{ center: [0,0,0], axis: KNIFE_LEFT_AXIS, elbow: lElbow.toArray(), grip: [0,0,0] }); setHandCurl(leftGlove,.55,.45,.4); lh.add(leftGlove);
+  lh.visible = !KNIFE_HIDE_LEFT;
   g.add(lh);
-  const arms = V.elbows.map(elbow=> {
-    const sleeve = new THREE.Mesh(knifeArmGeo,armMat); g.add(sleeve);
+  // cotovelo direito na linha do antebraço (a partir do pulso já girado), a um antebraço de distância
+  right.position.set(...V.right); right.quaternion.copy(baseQ); right.updateMatrix();
+  const rElbow = handWrist(glove,new V3()).addScaledVector(tz,V.aim.len || .34);
+  const arms = [rElbow.toArray(),V.elbows[1]].map((elbow,i)=> {
+    const sleeve = new THREE.Mesh(knifeArmGeo,armMat); g.add(sleeve); if (i) sleeve.visible = !KNIFE_HIDE_LEFT;
     return { sleeve, elbow: new V3(...elbow) };
   });
   // direção "para baixo da palma" da luva, no espaço da mão (para a faca descer pelo indicador no giro)
@@ -3511,7 +3526,7 @@ function buildKnifeHands(g, butterfly = false) {
   // ponto da pegada (centro do canal) no espaço da mão direita: eixo do giro do pulso da butterfly
   const gripPt = glove.userData.C.clone().multiplyScalar(glove.scale.x).applyQuaternion(glove.quaternion).add(glove.position), holderRest = holder.quaternion.clone();
   if (butterfly) bfInv.copy(holderRest).invert();
-  const result = { holder, pivot, right, left: lh, glove, leftGlove, gloveDown, gripPt, holderRest, arms, ...rig }; applyKnifePose(result,KNIFE_REST); return result;
+  const result = { baseQ, holder, pivot, right, left: lh, glove, leftGlove, gloveDown, gripPt, holderRest, arms, ...rig }; applyKnifePose(result,KNIFE_REST); return result;
 }
 function buildDeagleHands(g,body){
   const right=new THREE.Group(),left=new THREE.Group(),pivot=new THREE.Group(),weapon=new THREE.Group(),rest=new V3(.012,-.085,.005),trigger=new V3(0,-.035,-.025);

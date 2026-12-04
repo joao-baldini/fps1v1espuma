@@ -2937,10 +2937,10 @@ test('first-person hands close around each weapon grip: fitted grip per gun, tri
   for(const w of ['rifle','galil','m4a4','m4a1s','famas','ump','bucky','sniper','ssg','usps','glock']){
     assert.equal(arms[w][0].left,true,w);assert.ok(!arms[w][1].left,w);assert.ok(arms[w][1].ch.ci<1,w+' indicador no gatilho');
   }
-  // apoio por baixo do guarda-mão: dorso para baixo, indicador para a frente; o cotovelo fica logo abaixo da mão e mais
-  // perto da câmera (o antebraço sobe quase reto de baixo, como no CS)
-  for(const w of ['rifle','sniper','famas','ump','bucky']){const a=arms[w][0];assert.equal(JSON.stringify(a.back),'[0,-1,0]',w);assert.equal(JSON.stringify(a.axis),'[0,0,1]',w);
-    assert.ok(a.to[0]<a.grip[0]&&a.to[0]>a.grip[0]-.12&&a.to[1]<a.grip[1]-.3&&a.to[2]>a.grip[2]+.15,w+' cotovelo logo abaixo da mão');}
+  // apoio por baixo do guarda-mão com o pulso reto (a mão gira em volta do guarda-mão até seguir o antebraço); o cotovelo
+  // fica atrás, embaixo e à esquerda: o antebraço cruza da esquerda para a direita até o guarda-mão, como no CS
+  for(const w of ['rifle','sniper','famas','ump','bucky']){const a=arms[w][0];assert.equal(a.back,undefined,w+' sem dorso fixo: a mão segue o antebraço (pulso reto)');assert.ok(a.axis[2]>.9*Math.hypot(...a.axis),w+' mão ao longo do guarda-mão');
+    assert.ok(a.to[0]<a.grip[0]-.2&&a.to[1]<a.grip[1]-.1&&a.to[2]>a.grip[2]+.25,w+' cotovelo embaixo à esquerda: o braço cruza da esquerda para a direita');}
   const grab=vm.runInContext(section('const GRAB_FIT =','\n};')+'\n};GRAB_FIT',cx);
   for(const w of ['rifle','galil','ump'])assert.ok(grab[w].mag&&grab[w].bolt,w+' pega pente e alavanca');
   for(const [w,g] of Object.entries(grab))for(const k of Object.keys(g))assert.ok(g[k][3]>0&&g[k][3]<=1,w+' '+k+' fecha a mão');
