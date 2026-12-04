@@ -394,9 +394,11 @@ const VM_ANCHOR = [.16, -.2, -.38];
 // Viewmodel padrão (todas as armas de fogo, granadas e C4): a arma em tamanho real, perto da câmera, como no CS. O
 // ponto em que a mão do gatilho segura cada arma fica sempre no mesmo lugar em relação ao olho, com a mesma
 // inclinação (cano um pouco para dentro e para cima). Assim nenhuma arma fica mais atrás ou mais na frente que outra.
-const VM_STD = { anchor: [.131, -.206, -.263], pitch: -.013, yaw: -.076, roll: .018,
+const VM_STD = { anchor: [0.157, -0.247, -.263], pitch: -.013, yaw: -.076, roll: .018,
   // granadas e C4 não têm cabo de pistola: a mão sobe um pouco para o objeto aparecer na tela
-  reach: { he: [-.04, .1], flash: [-.04, .1], smoke: [-.04, .1], c4: [-.16, .06] } };
+  reach: { he: [-.04, .1], flash: [-.04, .1], smoke: [-.04, .1], c4: [-.16, .06],
+    // pistolas: braços esticados, a arma vai para a frente (fica do tamanho certo na tela)
+    pistol: [-.17, -.01], usps: [-.17, -.01], glock: [-.17, -.01], medgun: [-.17, -.01] } };
 const vmStdCache = {};
 function vmStdBase(w) {
   if (vmStdCache[w]) return vmStdCache[w];
@@ -414,7 +416,7 @@ function vmPlace(w, side) {
   return std;
 }
 let VM_SIZE = 1.45;
-const VM_FIT = { pistol: { s: .82, y: -.02 }, knife: { s: .8 }, butterfly: { s: .85 }, he: { y: .03 }, flash: { y: .03 }, smoke: { y: .03 }, c4: { y: .02 } };
+const VM_FIT = { pistol: { s: .82, y: -.02 }, knife: { s: 1.0 }, butterfly: { s: 1.02 }, he: { y: .03 }, flash: { y: .03 }, smoke: { y: .03 }, c4: { y: .02 } };
 function applyVmSize(hands, side = 1, w = P.weapon) {
   const fit = VM_FIT[w] || {}, k = VM_SIZE * (fit.s || 1); hands.scale.set(side * k, k, k);
   hands.position.set(side * ((1 - k) * VM_ANCHOR[0] + (fit.x || 0)), (1 - k) * VM_ANCHOR[1] + (fit.y || 0), (1 - k) * VM_ANCHOR[2]);
@@ -686,7 +688,8 @@ camera.rotation.order = 'YXZ';
 camera.layers.enable(ACTOR_LAYER);
 const vmScene = new THREE.Scene();
 if (v2Mats && v2Mats.envMap) vmScene.environment = v2Mats.envMap;
-const vmCam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.01, 5);
+// FOV do viewmodel: 64° na vertical (mais aberto que os 55° de antes; as armas ficam menores na tela).
+const vmCam = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.01, 5);
 const v2Fx = globalThis.V2Weapons ? V2Weapons.createFXPool(THREE, scene) : null;
 
 // geometria de caixas com cor por vértice (+ material ID e AO para o shader PBR 2.0)
@@ -2862,7 +2865,9 @@ const DEAGLE_SLIDE = [
 // Mão de apoio (esquerda) por baixo do guarda-mão: palma para cima, indicador para a frente, dedos subindo pelo lado
 // direito; mão do gatilho no cabo de pistola, com o dorso para fora e os dedos dando a volta pela frente.
 // Mão de apoio: o pulso aponta para o cotovelo (a mão segue o antebraço, que entra pelo canto de baixo à esquerda).
-const supportHand = (grip, to, ch = { hy: .021, hz: .024 }, back = null) => ({ left: true, grip, axis: [0, 0, 1], back, ch, to });
+// Mão de apoio por baixo do guarda-mão (como no CS): dorso para baixo, palma encostada embaixo, dedos subindo pelo lado
+// direito e polegar pelo esquerdo; o canal é o guarda-mão medido (meia altura, meia largura).
+const supportHand = (grip, to, ch = { hy: .021, hz: .024 }, back = [0, -1, 0]) => ({ left: true, grip, axis: [0, 0, 1], back, ch, to });
 const triggerHand = (grip, to, axis = [0, -1, .3], ch = { hy: .013, hz: .02 }, back = [1, 0, 0]) => ({ grip, axis, back, ch: { ci: .45, ...ch }, to });
 // Pistolas: a esquerda envolve os dedos da direita pelo lado esquerdo (dorso para a esquerda).
 const cupHand = (grip, to, axis = [0, -1, .25]) => ({ left: true, grip, axis, back: [-1, 0, 0], ch: { hy: .03, hz: .034 }, to });
@@ -2886,15 +2891,15 @@ ARMS.bucky = [supportHand([0, -.045, -.47], [-.06, -.37, -.27], { hy: .02, hz: .
 // cabo sob os dedos (fatia da arma na faixa dos dedos, contorno que envolve o ponto da pegada); os dedos dobram em
 // volta dele. Nas pistolas, a mão esquerda envolve a direita (o canal dela inclui os dedos da direita). Ver o README.
 const GRIP_FIT = {
-  rifle: [[[0, -0.027, -0.42], 0.036, 0.031], [[0, -0.0847, 0.011], 0.019, 0.024]],
-  galil: [[[0, -0.026, -0.42], 0.035, 0.031], [[0, -0.0847, 0.011], 0.019, 0.024]],
-  m4a4: [[[0, -0.025, -0.42], 0.034, 0.043], [[0, -0.0787, 0.0311], 0.019, 0.025]],
-  m4a1s: [[[0, -0.017, -0.42], 0.026, 0.031], [[0, -0.0787, 0.0311], 0.019, 0.025]],
-  famas: [[[0, -0.05, -0.31], 0.034, 0.041], [[0, -0.0959, -0.1329], 0.019, 0.034]],
-  ump: [[[-0.004, -0.05, -0.27], 0.044, 0.035], [[0, -0.0861, 0.0112], 0.019, 0.027]],
-  bucky: [[[0, -0.035, -0.47], 0.029, 0.029], [[0, -0.0795, 0.0532], 0.019, 0.032]],
-  sniper: [[[0, -0.042, -0.45], 0.046, 0.033], [[0, -0.0945, -0.0116], 0.021, 0.018]],
-  ssg: [[[0, -0.051, -0.45], 0.016, 0.02], [[0, -0.0902, 0.0028], 0.012, 0.02]],
+  rifle: [[[0, -0.02, -0.42], 0.028, 0.031], [[0, -0.0847, 0.011], 0.019, 0.024]],
+  galil: [[[0, -0.0175, -0.42], 0.029, 0.032], [[0, -0.0847, 0.011], 0.019, 0.024]],
+  m4a4: [[[0, -0.006, -0.42], 0.04, 0.036], [[0, -0.0787, 0.0311], 0.019, 0.025]],
+  m4a1s: [[[0, -0.001, -0.42], 0.027, 0.027], [[0, -0.0787, 0.0311], 0.019, 0.025]],
+  famas: [[[0, -0.045, -0.31], 0.03, 0.032], [[0, -0.0959, -0.1329], 0.019, 0.034]],
+  ump: [[[-0.004, -0.05, -0.27], 0.032, 0.032], [[0, -0.0861, 0.0112], 0.019, 0.027]],
+  bucky: [[[0, -0.019, -0.47], 0.028, 0.031], [[0, -0.0795, 0.0532], 0.019, 0.032]],
+  sniper: [[[0, -0.016, -0.45], 0.036, 0.027], [[0, -0.0945, -0.0116], 0.021, 0.018]],
+  ssg: [[[0, -0.019, -0.45], 0.032, 0.018], [[0, -0.0902, 0.0028], 0.012, 0.02]],
   usps: [[[-0.012, -0.094, 0.015], .027, .04, .3], [[0, -0.09, 0.021], 0.0125, 0.037]],
   glock: [[[-0.012, -0.0952, 0.0091], .027, .04, .3], [[0, -0.0912, 0.0151], 0.012, 0.039]],
   medgun: [[[-0.012, -0.089, 0.012], .027, .04, .3], [[0, -0.085, 0.018], 0.0105, 0.031]],

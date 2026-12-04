@@ -573,12 +573,13 @@ test('standard viewmodel: every gun puts its trigger grip at the same spot with 
   vm.runInContext(section('const VM_STD =', 'function vmPlace('), cx);
   const std = vm.runInContext('VM_STD', cx), arms = vm.runInContext('ARMS', cx), base = w => vm.runInContext(`vmStdBase('${w}')`, cx);
   // L2: a AK encaixada no print do CS (massa de mira, alça, tampa da culatra e carregador) e tombada 4° para a esquerda
-  assert.deepEqual(Array.from(std.anchor), [.131, -.206, -.263]); assert.equal(std.pitch, -.013); assert.equal(std.yaw, -.076); assert.equal(std.roll, .018);
+  assert.deepEqual(Array.from(std.anchor), [.157, -.247, -.263]); assert.equal(std.pitch, -.013); assert.equal(std.yaw, -.076); assert.equal(std.roll, .018);
   for (const w of ['rifle', 'm4a4', 'm4a1s', 'galil', 'famas', 'ump', 'bucky', 'sniper', 'ssg', 'usps', 'glock', 'pistol', 'medgun']) {
     const grip = arms[w].find(a => !a.left).grip, b = base(w), p = new V3(...grip).applyEuler({ x: std.pitch, y: std.yaw, z: std.roll });
-    // todas iguais: USP, Glock e Deagle não ficam mais recuadas nem mais à frente que os fuzis
-    assert.ok(Math.abs(b[0] + p.x - std.anchor[0]) < 1e-9 && Math.abs(b[1] + p.y - std.anchor[1]) < 1e-9 && Math.abs(b[2] + p.z - std.anchor[2]) < 1e-9, w + ' mão do gatilho no ponto padrão');
-    assert.equal(std.reach[w], undefined, w + ' sem ajuste próprio');
+      // fuzis no ponto padrão; pistolas no mesmo alinhamento, só com os braços esticados (mesmo avanço para todas)
+    const r = std.reach[w] || [0, 0], pistol = ['usps', 'glock', 'pistol', 'medgun'].includes(w);
+    assert.ok(Math.abs(b[0] + p.x - std.anchor[0]) < 1e-9 && Math.abs(b[1] + p.y - std.anchor[1] - r[1]) < 1e-9 && Math.abs(b[2] + p.z - std.anchor[2] - r[0]) < 1e-9, w + ' mão do gatilho no ponto padrão');
+    if (pistol) assert.deepEqual(Array.from(r), [-.17, -.01], w); else assert.equal(std.reach[w], undefined, w + ' sem ajuste próprio');
   }
   // granadas e C4 (sem cabo de pistola) sobem um pouco para aparecer
   for (const w of ['he', 'flash', 'smoke', 'c4']) assert.ok(std.reach[w][1] > 0, w);
@@ -2936,9 +2937,9 @@ test('first-person hands close around each weapon grip: fitted grip per gun, tri
   for(const w of ['rifle','galil','m4a4','m4a1s','famas','ump','bucky','sniper','ssg','usps','glock']){
     assert.equal(arms[w][0].left,true,w);assert.ok(!arms[w][1].left,w);assert.ok(arms[w][1].ch.ci<1,w+' indicador no gatilho');
   }
-  // apoio por baixo do guarda-mão: indicador para a frente e o pulso virado para o cotovelo, que fica logo abaixo da
-  // mão e mais perto da câmera (o antebraço sobe quase reto de baixo, como no CS)
-  for(const w of ['rifle','sniper','famas','ump','bucky']){const a=arms[w][0];assert.equal(a.back,null,w);assert.equal(JSON.stringify(a.axis),'[0,0,1]',w);
+  // apoio por baixo do guarda-mão: dorso para baixo, indicador para a frente; o cotovelo fica logo abaixo da mão e mais
+  // perto da câmera (o antebraço sobe quase reto de baixo, como no CS)
+  for(const w of ['rifle','sniper','famas','ump','bucky']){const a=arms[w][0];assert.equal(JSON.stringify(a.back),'[0,-1,0]',w);assert.equal(JSON.stringify(a.axis),'[0,0,1]',w);
     assert.ok(a.to[0]<a.grip[0]&&a.to[0]>a.grip[0]-.12&&a.to[1]<a.grip[1]-.3&&a.to[2]>a.grip[2]+.15,w+' cotovelo logo abaixo da mão');}
   const grab=vm.runInContext(section('const GRAB_FIT =','\n};')+'\n};GRAB_FIT',cx);
   for(const w of ['rifle','galil','ump'])assert.ok(grab[w].mag&&grab[w].bolt,w+' pega pente e alavanca');

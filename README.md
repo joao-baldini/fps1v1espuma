@@ -272,11 +272,12 @@ Abra **Arsenal** no topo ou clique em **Editar equipamento**. Escolha uma combin
 | 3 | Faca | Karambit, Butterfly |
 
 **Viewmodel padrão (igual ao CS).** Todas as armas de fogo aparecem em tamanho real, perto da câmera, e seguem o mesmo preset:
-- **Mesma pegada:** o ponto em que a mão do gatilho segura cada arma fica sempre no mesmo lugar em relação ao olho, com a mesma inclinação. A USP-S, a Glock e a Deagle não ficam mais recuadas nem mais à frente que os fuzis.
+- **Mesma pegada:** o ponto em que a mão do gatilho segura cada arma fica sempre no mesmo lugar em relação ao olho, com a mesma inclinação. As pistolas (USP-S, Glock, Deagle e a do Doctor) seguem o mesmo alinhamento, só que 17 cm mais à frente, como com os braços esticados, para não ocuparem a tela.
+- **FOV do viewmodel:** 64° na vertical. Mais aberto que antes, então as armas ficam menores na tela; o ponto da pegada foi corrigido para a AK continuar no mesmo lugar.
+- **Facas:** usam a mesma escala das armas.
 - **Encaixe no CS:** o preset foi calculado sobrepondo um print do CS com a AK. A massa de mira, a alça, a tampa da culatra e o carregador do nosso modelo caem em cima dos do CS. A arma aponta para a frente, vista de cima e por trás, entra pelo canto de baixo à direita e fica tombada levemente para a esquerda.
 - **Braço de apoio:** sobe quase reto de baixo até o guarda-mão.
 - **Granadas e C4:** não têm cabo de pistola, então a mão sobe um pouco para o objeto aparecer na tela.
-- **Facas:** mantêm o enquadramento próprio das animações.
 - **Sem ajuste:** não existe mais ajuste de posição (X/Y/Z), nem nas Preferências nem no quadro do Practice. Continua valendo a escolha de **Mão da arma** (direita ou esquerda).
 
 As mãos seguem o mesmo padrão com qualquer arma, facas incluídas: luva tática grafite com placa nos nós, pontas dos dedos à mostra e punho com filete ciano. A mão é 12% maior que o rig, e o canal medido de cada cabo é dividido pela mesma escala, então a luva encosta no cabo sem atravessar. O antebraço é uma manga de jaqueta azul-marinho com braçadeira grafite e filete ciano.
