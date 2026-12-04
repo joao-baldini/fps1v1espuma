@@ -11,8 +11,10 @@
     body: 0x2c323b, body2: 0x3a424d, poly: 0x1f242b, dark: 0x14171b, metal: 0x7f8a96, light: 0xc3ccd6,
     wood: 0x9a5a32, wood2: 0x7c4626,
   };
-  const ACC = { rifle: 0xff7a3d, galil: 0xffc43d, m4a4: 0x2fe0c8, m4a1s: 0x4fb6ff, famas: 0x5b8cff, ump: 0x3ff0a0, bucky: 0xff4f5e,
-    sniper: 0xa874ff, ssg: 0x9be14a, usps: 0xffd23f, glock: 0xff8f3d, pistol: 0xf2b33d };
+  // Sem detalhes coloridos: os "filetes" e anéis usam um grafite um pouco mais claro que o corpo (as skins ainda os trocam).
+  const NEUTRAL = 0x4b535d;
+  const ACC = { rifle: NEUTRAL, galil: NEUTRAL, m4a4: NEUTRAL, m4a1s: NEUTRAL, famas: NEUTRAL, ump: NEUTRAL, bucky: NEUTRAL,
+    sniper: NEUTRAL, ssg: NEUTRAL, usps: NEUTRAL, glock: NEUTRAL, pistol: NEUTRAL };
 
   // ---------- geometria ----------
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -87,7 +89,7 @@
   // caixa dos dois lados (x positivo e negativo)
   const sides = (lo, hi, hex, tag) => [box(lo, hi, hex, tag), box([-hi[0], lo[1], lo[2]], [-lo[0], hi[1], hi[2]], hex, tag)];
   // filete de cor nas duas laterais, de z0 a z1 na altura y (altura h), saindo da largura w
-  const stripe = (z0, z1, y, h, w, hex, tag) => sides([w, y - h / 2, Math.min(z0, z1)], [w + .0018, y + h / 2, Math.max(z0, z1)], hex, tag);
+  const stripe = () => [];   // filetes de cor removidos
   // Cabo de pistola inclinado (slope = quanto o cabo vai para trás por metro de descida), centrado em (gz, gy).
   function grip(gz, gy, d, w, hex, o = {}) {
     const s = o.slope ?? .3, top = gy + (o.up ?? .055), bot = gy - (o.down ?? .06), zf = y => gz - d + s * (gy - y), zb = y => gz + d + s * (gy - y);
@@ -214,20 +216,20 @@
   ] }; };
   // AWP: chassi longo em grafite com painéis roxos, coronha com vazado, luneta de objetiva grande e freio de boca.
   G.sniper = () => { const A = ACC.sniper; return { muzzle: [0, .025, -.95], parts: [
-    prof([[.065, .022], [-.52, .022], [-.53, .005], [-.52, -.06], [-.2, -.068], [-.16, -.06], [.065, -.06]], .032, R.body),
-    ...stripe(-.5, -.2, -.03, .014, .032, A), ...[-.47, -.41, -.35, -.29].map(z => box([-.0325, -.05, z - .03], [.0325, -.035, z], R.dark)),
-    box([-.022, .022, -.17], [.022, .05, .06], R.body2),
-    tube([0, .035, -.17], [0, .035, -.92], .0115, .0095, R.dark), tube([0, .035, -.92], [0, .035, -.95], .016, .016, R.poly), ring(-.925, .035, .0168, .006, A),
+    prof([[.065, .02], [-.5, .02], [-.51, .005], [-.5, -.048], [-.2, -.055], [-.16, -.05], [.065, -.05]], .025, R.body),
+    ...stripe(-.5, -.2, -.03, .014, .032, A), ...[-.47, -.41, -.35, -.29].map(z => box([-.0255, -.04, z - .03], [.0255, -.03, z], R.dark)),
+    box([-.018, .02, -.17], [.018, .045, .06], R.body2),
+    tube([0, .035, -.17], [0, .035, -.92], .0095, .008, R.dark), tube([0, .035, -.92], [0, .035, -.95], .0125, .0125, R.poly), ring(-.925, .035, .0168, .006, A),
     tube([0, .035, .06], [0, .035, .095], .0105, .0105, R.metal, 10, 'bolt'),
     box([.022, .022, .028], [.048, .03, .045], R.metal, 'bolt'), tube([.048, .026, .036], [.062, .012, .04], .0085, .0085, A, 8, 'bolt'),
-    tube([0, .088, -.24], [0, .088, .05], .02, .02, R.poly, 12), tube([0, .088, -.33], [0, .088, -.24], .034, .02, R.poly, 12), ring(-.325, .088, .0345, .012, A),
-    tube([0, .088, .05], [0, .088, .09], .02, .026, R.poly, 12), box([-.012, .05, -.2], [.012, .068, -.17], R.dark), box([-.012, .05, -.0], [.012, .068, .03], R.dark),
-    box([-.006, .108, -.1], [.006, .118, -.08], A), box([.02, .082, -.1], [.03, .094, -.08], R.dark),
-    prof([[-.22, -.062], [-.13, -.062], [-.132, -.13], [-.218, -.13]], .018, R.poly, { tag: 'mag' }), box([-.02, -.14, -.222], [.02, -.128, -.128], A, 'mag'),
+    tube([0, .062, -.17], [0, .062, .02], .0105, .0105, R.poly, 12), tube([0, .062, -.21], [0, .062, -.17], .0155, .0105, R.poly, 12), ring(-.208, .062, .016, .006, A),
+    tube([0, .062, .02], [0, .062, .048], .0105, .0135, R.poly, 12), box([-.007, .045, -.14], [.007, .054, -.125], R.dark), box([-.007, .045, -.02], [.007, .054, -.005], R.dark),
+    box([-.004, .072, -.08], [.004, .078, -.068], R.dark), box([.0105, .058, -.08], [.016, .066, -.068], R.dark),
+    prof([[-.22, -.05], [-.13, -.05], [-.132, -.115], [-.218, -.115]], .015, R.poly, { tag: 'mag' }), box([-.017, -.124, -.222], [.017, -.113, -.128], A, 'mag'),
     ...grip(-.0116, -.0945, .018, .018, R.body, { acc: A, up: .04, down: .07, slope: .45 }), ...guard(-.1, -.035, -.062, -.095, R.dark),
-    prof([[.03, -.06], [.065, -.02], [.065, .022], [.33, .0], [.34, -.19], [.3, -.2], [.1, -.21], [.07, -.16], [.03, -.06]], .028, R.body),
-    box([-.0285, -.17, .11], [.0285, -.09, .2], R.dark), prof([[.13, .022], [.29, .01], [.29, .042], [.145, .05]], .022, R.body2),
-    prof([[.33, .004], [.35, .002], [.352, -.195], [.336, -.2]], .03, R.dark), ...stripe(.21, .32, -.06, .012, .028, A),
+    prof([[.03, -.05], [.065, -.02], [.065, .02], [.33, .0], [.34, -.18], [.3, -.19], [.1, -.2], [.07, -.15], [.03, -.05]], .023, R.body),
+    box([-.0235, -.16, .11], [.0235, -.09, .2], R.dark), prof([[.13, .02], [.29, .008], [.29, .036], [.145, .043]], .018, R.body2),
+    prof([[.33, .004], [.35, .002], [.352, -.185], [.336, -.19]], .025, R.dark), ...stripe(.21, .32, -.06, .012, .028, A),
   ] }; };
   // Scout (SSG 08): fina e leve, coronha vazada, luneta compacta, carregador curto; filetes verde-limão.
   G.ssg = () => { const A = ACC.ssg; return { muzzle: [0, .012, -.905], parts: [

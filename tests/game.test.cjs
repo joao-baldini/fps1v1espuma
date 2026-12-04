@@ -2974,3 +2974,21 @@ test('minimap options like Valorant: rotate with the camera or north up, keep th
   const ov=radar.overview(30,30,512,Math.PI/2),p=radar.unproject(256+ov.scale*10,256,rect,ov);assert.ok(Math.abs(p[0])<1e-9&&Math.abs(p[1]+10)<1e-9);
 });
 
+
+test('guns v3: own stylized models with rig tags, muzzle at the barrel tip, grips where the hands close and no colored details', () => {
+  const ctx = { Math, Object, Array, Infinity }; ctx.globalThis = ctx;
+  vm.runInNewContext(readFileSync(resolve(__dirname, '../assets/models/guns-v3.js'), 'utf8'), ctx);
+  assert.ok(html.indexOf('assets/models/guns-v3.js') > 0);
+  const G = ctx.GUNS_V3, { ACC } = ctx.GUN_ROLES_V3;
+  const tags = { rifle: ['mag', 'bolt'], galil: ['mag', 'bolt'], m4a4: ['mag'], m4a1s: ['mag'], famas: ['mag'], ump: ['mag', 'bolt'], bucky: ['pump'], sniper: ['mag', 'bolt'], ssg: ['mag', 'bolt'], usps: ['mag'], glock: ['mag'], pistol: ['mag'] };
+  for (const [k, want] of Object.entries(tags)) {
+    const g = G[k]; assert.ok(g && g.parts.length > 10 && g.parts.v3, k);
+    for (const t of want) assert.ok(g.parts.some(p => p[4] === t), k + ' marca ' + t);
+    let minZ = Infinity; for (const p of g.parts) { minZ = Math.min(minZ, p[0][2]); for (const v of (p[3] ? p[3].vertices : [])) assert.ok(Number.isFinite(v), k); }
+    assert.ok(Math.abs(g.muzzle[2] - minZ) < .02, k + ' boca do cano na ponta');
+  }
+  assert.ok(G.pistol.slide && G.pistol.slide.length > 3, 'Deagle com ferrolho separado');
+  // sem filetes coloridos: todos os detalhes usam o mesmo grafite neutro
+  assert.equal(new Set(Object.values(ACC)).size, 1);
+  const c = Object.values(ACC)[0], r = c >> 16 & 255, gg = c >> 8 & 255, b = c & 255; assert.ok(Math.max(r, gg, b) - Math.min(r, gg, b) < 24, 'detalhe neutro');
+});

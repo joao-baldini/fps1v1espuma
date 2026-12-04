@@ -93,13 +93,15 @@ Antes do Plant the Bomb, a tela de agentes mostra os cinco retratos. Clique num 
 
 Finder, Doctor, Ghost, Brutus e Detector têm modelos próprios de roupa, rosto e equipamento, usados também nos personagens da partida. Retratos e prévia são renderizados a partir desses mesmos modelos, sem imagens ou texturas de personagens externas. A prévia só é desenhada enquanto essa tela está aberta e respeita a preferência por movimento reduzido.
 
-**Corpo do pack** (`assets/agents/body-base.js`): operadores e bonecos de todos os modos usam o **[Low Poly Male Base](https://sketchfab.com/wh_nerevar)** de **wh_nerevar** (licença CC-BY-4.0). Como o modelo entra no jogo:
-
-- **Conversão:** `tools/pack/build_body.py` vira o boneco para a frente do jogo e o ajusta a 1,80 m, com a virilha no pivô do quadril (0,81 m). Depois separa cabeça, tronco com pescoço, quadril e pernas, além de coxa, canela e pé para o passo articulado do Elimination.
-- **Braços:** o modelo vem em pose A. Cada braço é recolocado com três ossos (tronco, braço e antebraço) e um IK de dois ossos até o ponto da mão que segura a arma, com o cotovelo para fora no braço do gatilho e para baixo no de apoio. As mãos abertas do modelo saem e entram as luvas fechadas na empunhadura, nos mesmos pontos de antes, então as armas em terceira pessoa continuam encaixadas.
-- **Cores:** cada triângulo tem uma região (pele, camisa, manga, calça ou bota) pintada com as cores do operador ou do time. Nos bonecos dos times, a própria cabeça vira a balaclava, com a faixa dos olhos à mostra.
-- **Equipamento (`assets/agents/operators-v2.js`):** colete, bolsos, rádio, joelheiras, cinto e o equipamento de cada operador foram reposicionados sobre o corpo novo. Os acessórios da cabeça (cabelo, viseiras, capuz, gorro) e o capacete encolhem para o rosto do modelo.
-- **Formas:** os equipamentos continuam em low poly facetado, com faces planas e poucos lados.
+**Bonecos v3** (`assets/agents/operators-v2.js`): operadores e bonecos de todos os modos são feitos no próprio jogo, em estilo estilizado:
+- **Proporções:** heroicas, com ombros largos, cintura fina, jaqueta de gola alta, ombreiras, luvas, botas com sola colorida e filetes luminosos na cor do operador.
+- **Finder:** azul-petróleo, com cabelo arrepiado, viseira e antena.
+- **Doctor:** branco e verde, com coque e maleta médica.
+- **Ghost:** violeta, com capuz e máscara.
+- **Brutus:** oliva e amarelo, com barba e ombreiras pesadas.
+- **Detector:** laranja, com gorro e óculos de sensor.
+- **Times:** Coalition (azul e branco) e Syndicate (vermelho e preto), com balaclava e óculos coloridos.
+- **Rig:** as peças são as mesmas de antes (quadril, pernas, coxa/canela/pé do passo articulado, tronco com os braços na arma, cabeça e capacete), então animações e armas em terceira pessoa continuam encaixadas.
 
 A habilidade fica na tecla **X**. Depois de usada, ela recarrega em 45 s e volta pronta no começo de cada rodada. Os operadores de um mesmo time são sempre diferentes; os bots sorteiam entre os que sobram.
 
@@ -146,37 +148,13 @@ Clique esquerdo lança a granada longe; o direito joga perto. As granadas quicam
 
 ### Modelos das armas
 
-As armas de fogo usam os modelos do **[Ultimate Gun Pack by Quaternius](https://quaternius.com)** (licença CC0, uso livre). Cada arma do jogo usa este modelo do pack:
-
-| Arma do jogo | Modelo do pack | Peças animadas |
-| --- | --- | --- |
-| AK-47 | AssaultRifle_2 | carregador |
-| Galil AR | AssaultRifle_5 | carregador |
-| M4A4 | AssaultRifle2_1 | carregador |
-| M4A1-S | AssaultRifle2_2 + Silencer_1 | carregador |
-| FAMAS | Bullpup_3 | carregador |
-| UMP-45 | SubmachineGun_5 | carregador |
-| Bucky | Shotgun_1 | telha |
-| AWP | SniperRifle_3 | ferrolho |
-| SSG 08 (Scout) | SniperRifle_2 (cinza, com carregador) | carregador e ferrolho |
-| USP-S | Pistol_2 + Silencer_Short | — |
-| Glock-18 | Pistol_1 (ferrolho escuro, cabo de madeira) | — |
-| Desert Eagle | Pistol_6 (longa, com trilho e cabo preto) | ferrolho que recua no tiro |
-
-Como os modelos entram no jogo:
-
-- **Conversão:** `tools/pack/export_quaternius.py` lê os `.blend` com o Blender em Python (bpy) e gera `tools/pack/quaternius.json`. Depois, `tools/pack/build_guns.py` gera `assets/models/guns-pack.js`. Nesse passo, cada arma é girada para o cano apontar para a frente, ganha a escala do jogo e tem o gatilho alinhado ao ponto da mão. As cores são as dos materiais do pack, calibradas pela prévia.
-- **Peças animadas:** o carregador, o ferrolho e a telha são as peças soltas do próprio modelo, separadas para as animações de recarga. As pistolas ganham um carregador escondido dentro do cabo, que sai na recarga.
-- **Pegadas medidas:** o script fatia o cabo e o guarda-mão de cada modelo e mede a grossura sob cada mão. A mão do gatilho e a de apoio fecham no tamanho real, sem atravessar a arma. Na Scout, o cabo é fino demais, então a mão segura o punho da coronha.
-- **Boca do cano:** fica na ponta do cano de cada modelo, ou na ponta do silenciador.
-- **Skins exclusivas:** Sublime, Alien, Blaster, Buzzer e Vanguarda trocam as cores de cada material do pack e mantêm os filetes de energia.
-
-Continuam com modelos próprios:
-
-- **Karambit e Butterfly.**
-- **Granadas:** HE redonda, flash e smoke cilíndricas, todas com alavanca, espoleta e argola do pino.
-- **C4:** três tijolos, painel com visor e teclado, e fios.
-- **Pistola do Doctor:** frasco de vidro com tampas, cruz médica e cilindro de gás.
+As armas de fogo são modelos próprios (`assets/models/guns-v3.js`), estilizados e sem detalhes coloridos:
+- **Formas:** silhuetas grossas, perfis chanfrados e corpo em grafite com painéis em dois tons. A AK tem madeira estilizada no guarda-mão e na coronha.
+- **Armas:** AK-47, Galil AR, M4A4, M4A1-S (com silenciador), FAMAS (bullpup), UMP-45, Bucky, AWP, Scout (SSG 08), USP-S, Glock-18 e Desert Eagle.
+- **Recarga:** pente, ferrolho, telha da escopeta e o ferrolho da Deagle são peças marcadas no desenho, usadas pelas animações. As pistolas têm o pente dentro do cabo.
+- **Pegada:** o cabo de pistola e o guarda-mão ficam nos pontos onde as mãos fecham (`GRIP_FIT`). A mão de apoio segura por baixo do guarda-mão.
+- **Skins exclusivas:** Sublime, Alien, Blaster, Buzzer e Vanguarda trocam as cores por papel (corpo, painel, polímero, madeira, detalhes).
+- **Outros modelos:** granadas, C4, a pistola do Doctor e as facas continuam com os modelos próprios de antes.
 
 ## Deathmatch
 
@@ -301,15 +279,7 @@ Abra **Arsenal** no topo ou clique em **Editar equipamento**. Escolha uma combin
 - **Facas:** mantêm o enquadramento próprio das animações.
 - **Sem ajuste:** não existe mais ajuste de posição (X/Y/Z), nem nas Preferências nem no quadro do Practice. Continua valendo a escolha de **Mão da arma** (direita ou esquerda).
 
-As mãos seguem o mesmo padrão com qualquer arma, facas incluídas: a mão e o antebraço são os do **Low Poly Male Base** (wh_nerevar, CC-BY-4.0), 15% maiores que a mão do rig, com luva escura, antebraço grosso de pele e a manga perto do cotovelo.
-
-**Mão do modelo com ossos** (`index.html`, `buildBaseHand`; dados em `assets/agents/body-base.js`, gerados por `tools/pack/build_body.py`):
-- **Malha:** a malha da mão do modelo vira uma mão com ossos: palma, três falanges em cada dedo e duas no polegar.
-- **Ajuste:** cada dedo é endireitado sobre as falanges do rig e ganha a largura e a espessura de um dedo de verdade (os do modelo são muito finos). Os dedos se espalham pela largura da palma, e o polegar sai do lado do indicador.
-- **Juntas:** perto dos nós, cada dedo passa aos poucos da palma para a primeira falange, e cada junta mistura os dois ossos. Assim a mão fecha sem pontas nem buracos.
-- **Antebraço:** tem a seção oval do braço do modelo, grosso no cotovelo e do tamanho do pulso da mão na ponta. O lado largo fica alinhado à largura da mão.
-- **Pegada das armas de duas mãos:** a mão de apoio aponta o pulso para o cotovelo, que fica embaixo, à esquerda e perto da câmera. O antebraço entra na diagonal pelo canto de baixo da tela e a mão envolve o guarda-mão por baixo, com o polegar na lateral.
-- **Bonecos (terceira pessoa):** usam a mesma mão, fechada em punho no ponto da pegada. Os braços do modelo ficaram 35% mais grossos em volta do osso.
+As mãos seguem o mesmo padrão com qualquer arma, facas incluídas: luva tática grafite com placa nos nós, pontas dos dedos à mostra e punho com filete ciano. A mão é 12% maior que o rig, e o canal medido de cada cabo é dividido pela mesma escala, então a luva encosta no cabo sem atravessar. O antebraço é uma manga de jaqueta azul-marinho com braçadeira grafite e filete ciano.
 
 **Os dedos dobram em volta do cabo de verdade** (`wrapChain`). Cada junta gira o máximo possível sem a falange entrar no cabo (um retângulo de cantos redondos com 1,5 mm de folga) nem na palma. Assim os dedos dão a volta em cabos finos e, em cabos grossos (guarda-mão, cabo fundo de pistola), abraçam só até onde alcançam.
 
@@ -363,16 +333,6 @@ Os cinco mapas de duelo são simétricos (girados 180°), com chão branco e uma
 | Borgo | terracota | DM próprio no clima de vila italiana do Inferno: ruelas e arcos, igreja, corredor estreito a oeste, sacadas de apartamento a 2,4 m no leste com escadas nas duas pontas, terraço baixo e fonte na praça. Igreja com torre do sino e rosácea, galpão de feno de madeira com fardos, telhados de telha, varais nas ruelas, venezianas verdes e vasos de barro |
 
 No Elimination online vale o mapa escolhido por quem criou a sala.
-
-### Props urbanos (pack URBAN)
-
-Os mapas próprios do jogo ganharam props do **pack URBAN**: caçambas, barreiras de concreto, cones, cavaletes, lixeiras, sacos de lixo, frades, muretas de pedra, cercas de madeira e postes de luz. Valem para os cinco mapas do Elimination e para Medina, Depósito, Borgo e Dust II. Os mapas convertidos de outros autores ficam como no original.
-
-- **Conversão:** `tools/pack/build_urban.py` lê os `.glb` do pack e grava `assets/maps/urban-props.js`. Cada triângulo leva a cor da textura no centro dele, então o prop entra na malha única do mapa com o mesmo visual facetado e sem texturas extras.
-- **Posição:** cada tema de mapa tem a sua lista (industrial, mediterrâneo, militar, viaduto, vila). Os props ficam encostados nas paredes de fora e nas laterais dos prédios, com o lado longo paralelo à parede. Uma caçamba ou lixeira às vezes vem com um saco de lixo ao lado.
-- **Regras:** os props não tocam caixas, rampas nem decoração e ficam longe dos nascimentos. Na frente de cada um ficam pelo menos 1,4 m livres, para não fechar becos.
-- **Mapas espelhados:** no Elimination, cada prop tem o par girado do outro lado.
-- **Colisão:** a caixa do prop tem colisão; no poste de luz, só a base. O lugar de cada prop é sorteado com uma semente fixa por mapa, então todo mundo vê o mesmo mapa.
 
 ### Paredes com desgaste (regra)
 
